@@ -9,6 +9,10 @@ def uri(p):
     kind={'.png':'image/png','.webp':'image/webp','.pdf':'application/pdf','.xlsx':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','.zip':'application/zip'}[p.suffix.lower()]
     return 'data:'+kind+';base64,'+b64encode(p.read_bytes()).decode('ascii')
 
+def board_images(d):
+    # WebGL cannot upload textures from local file URLs in Chromium.
+    return 'window.boardURL="'+uri(d/'top.png')+'";window.boardBackURL="'+uri(d/'bottom.png')+'";'
+
 def build(d,output,home=''):
     if home and urlsplit(home).scheme not in ('http','https'):
         raise ValueError('请填写以 http 或 https 开头的发布网址')
@@ -16,6 +20,7 @@ def build(d,output,home=''):
     text=read('index.html')
     text=re.sub(r'<link rel="stylesheet" href="([^"]+)">',lambda m:'<style>'+read(m[1])+'</style>',text)
     def js(m):
+        if m[1]=='board-images.js':return '<script>'+board_images(d)+'</script>'
         return '<script>\n'+read(m[1]).replace('</script','<\\/script')+'\n</script>'
     text=re.sub(r'<script src="([^"]+)"></script>',js,text)
     text=text.replace('window.boardURL="top.png";window.boardBackURL="bottom.png"','window.boardURL="'+uri(d/'top.png')+'";window.boardBackURL="'+uri(d/'bottom.png')+'"')
