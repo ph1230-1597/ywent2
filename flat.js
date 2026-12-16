@@ -17,7 +17,26 @@ function createPreviewRenderer(canvas){
   }
   return images.get(sight?'optical':expEnd?'separated':'assembly')
  }
+ const heights=new WeakMap()
+ function flatB(p){
+  if(!heights.has(p)){
+   const a=document.createElement('canvas'),k=3;a.width=p.w*k;a.height=p.d*k
+   const c=a.getContext('2d')
+   for(let j=0;j<a.height;j++)for(let i=0;i<a.width;i++){
+    const x=(i+.5)/k-p.w/2,z=(j+.5)/k-p.d/2,y=TJLab.height(p,x,z)
+    if(y<=0)continue
+    const edge=clamp((2*y-TJLab.height(p,x-.55,z)-TJLab.height(p,x,z-.55))*5,-32,16)
+    c.fillStyle='hsl(200,16%,'+(32+41*y/p.h+edge)+'%)';c.fillRect(i,j,1,1)
+   }
+   heights.set(p,a)
+  }
+  const a=heights.get(p),scale=Math.min(w*.76/a.width,(h-180)/a.height)
+  ctx.drawImage(a,(w-a.width*scale)/2,(h-a.height*scale)/2,a.width*scale,a.height*scale)
+  ctx.fillStyle='#2d4759';ctx.font='14px sans-serif';ctx.textAlign='center'
+  ctx.fillText('B · '+p.kind+'　俯视高度示意',w/2,(h+a.height*scale)/2+22)
+ }
  function drawProfile(){
+  if(view==='sample')return flatB(match.samples[1])
   const mx=w/2,base=h-104,scale=Math.max(.1,Math.min(w/540,(h-212)/475))
   ctx.fillStyle='#263d50';ctx.fillRect(mx-240*scale,base,480*scale,6)
   ctx.font='bold 14px sans-serif';ctx.textAlign='center'
@@ -32,7 +51,7 @@ function createPreviewRenderer(canvas){
    ctx.fillStyle=match.readings[j]?'#008783':'#849aaa';ctx.fill()
    ctx.fillStyle='#1c384b';ctx.fillText(p.group,cx,base+27)
   })
-  const x=mx+match.x*scale,{high,f}=TJLab.optics,lens=base-high*scale,half=360*high/f*scale
+  const x=mx+match.x*scale,{high,f}=TJLab.optics,lens=base-high*scale,half=TJLab.optics.tan*high*scale
   ctx.fillStyle='#284e5a';ctx.fillRect(x-34*scale,lens-26*scale,68*scale,26*scale)
   if(paths&&(!match.active||match.frame>=0)){
    ctx.fillStyle='#0acbc84d';ctx.beginPath();ctx.moveTo(x,lens);ctx.lineTo(x-half,base);ctx.lineTo(x+half,base);ctx.fill()

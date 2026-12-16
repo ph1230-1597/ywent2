@@ -1,7 +1,8 @@
 const money=n=>'¥'+n.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2}),by=id=>XQParts.find(p=>p.id===id)
-const names={V04:'工业相机',V01:'离线计算机',PCB:'主控制板',D04:'直线导轨',V03:'投影光机',D01:'步进电机',M03:'光头鞍座',V05:'定焦镜头',P05:'急停开关'}
-const specs={V04:'500 万像素 · USB 3.0',V01:'i3-8100T · 8 GB / 256 GB',PCB:'TJ02-A · Rev A',V03:'M2 WH · 1280 × 720',D01:'NEMA 17 · 1.8°',D04:'MGN12H · 400 mm',V05:'8 mm · C 口',D06:'DRV8825 · 1/16 细分',P05:'双常闭 · 自锁式',M03:'双导轨 · 宽 110 mm',V02:'5 英寸 · 800 × 480'}
-const shortlist=['V04','V03','PCB','V01','V05','D01','D04','D06','M03','P05'],grpIcons={'视觉与光电':'Camera','控制板':'CircuitBoard','横移机构':'Settings','供电与操作':'Zap','结构与防护':'Layers','赛前器材':'Wrench'},grps=Object.keys(grpIcons)
+const names={V04:'黑白卷帘相机',V01:'离线计算机',PCB:'主控制板',D04:'直线导轨',V03:'AOME M2 投影仪',D01:'步进电机',M03:'光头鞍座',V05:'定焦镜头',P05:'急停开关'}
+const specs={V04:'A3504MG100 · GigE',V01:'N100 · 8 GB / 128 GB',PCB:'TJ02-A · Rev A',V03:'720p DLP · 100% 偏轴',D01:'NEMA 17 · 1.8°',D04:'MGN12H · 400 mm',V05:'M2808 系列 · 8 mm',D06:'DRV8825 · 1/16 细分',P05:'双常闭 · 自锁式',M03:'双导轨 · 可调斜托',V02:'6 针供电 · 独立 12 V'}
+const shortlist=['V03','V04','V05','V01','PCB','D01','D04','D06','M03','P05'],grpIcons={'视觉与光电':'Camera','控制板':'CircuitBoard','横移机构':'Settings','供电与操作':'Zap','结构与防护':'Layers','赛前器材':'Wrench'},grps=Object.keys(grpIcons)
+const rateLabel=id=>id==='V01'?'采购控制价':['V03','V04','V05'].includes(id)?'团队选款价':'暂估单价'
 const refs=XQRefNotes
 const imatch=(p,q)=>[p.id,p.group,p.model,p.name,p.code,p.sku,Purchase.keywords(p),...p.refs,...p.refs.map(r=>refs[r]?.name||'')].join(' ').toLowerCase().includes(q.trim().toLowerCase())
 let filter='全部',listMode=false,expanded=new Set(['视觉与光电']),shown=[],lastPage='model',selectedFrom='model'
@@ -37,8 +38,9 @@ function wide(enable){
 function detailHTML(p,r,modal=false){
  let act=refs[r],rr=Array.isArray(p.refs)?p.refs:[],pins=XQPins[r]
  return '<div class="eyebrow"><span></span>'+p.group+'　'+(r||p.id)+'</div><h2 class="modelName">'+(act?.name||names[p.id]||p.name)+'</h2><div class="modelSpec">'+p.model+'</div><p class="desc">'+(act?.description||p.description)+'</p>'+
- '<div class="quantity"><span>装机用量<b>'+p.qty+' '+p.unit+'</b></span><span>估计单价<b>'+money(p.price)+'</b></span><span>单件估重<b>'+p.mass+' g</b></span></div>'+
+ '<div class="quantity"><span>装机用量<b>'+p.qty+' '+p.unit+'</b></span><span>'+rateLabel(p.id)+'<b>'+money(p.price)+'</b></span><span>单件估重<b>'+p.mass+' g</b></span></div>'+
  Purchase.button(p,true)+
+ (p.id==='V03'?'<div class="m2stamp"><span>偏置镜窗和外壳按供方照片建模，孔位待量。</span><button data-photo>看实物</button></div><img class="m2photo" data-photo src="'+Bench.photo()+'" alt="AOME M2 供方选款原图">':'')+
  (modal?'':'<div class="detailButtons"><button class="primary" id="isolate">'+icon(solo?'Boxes':'Box')+(solo?'返回整机':'单独查看')+'</button><button class="outline" id="locate">'+icon('Focus')+'定位部件</button></div>')+
  (p.group==='控制板'?'<button class="outline" id="boardView">'+icon('CircuitBoard')+(boardOnly?'返回整机位置':'查看主板总成')+'</button>':'')+
  (p.code?'<div class="row"><span>立创编码　<b>'+p.code+'</b></span><button data-copy="'+p.code+'" aria-label="复制立创编码" class="copy">'+icon('Copy')+'</button></div>':'')+
@@ -56,7 +58,7 @@ function select(id,r='',origin='model'){
  spin=false;sight=false;syncTools()
  $('#browse').hidden=true;$('#detail').hidden=false;$('#hover').hidden=true
  boardOnly=boardOnly&&p.group==='控制板'&&origin!=='bom'
- solo=!boardOnly&&(solo||origin==='bom'||['P01','D01','D02','D03','V07','V02','D05','V08','U1座'].includes(id))
+ solo=!boardOnly&&(solo||origin==='bom'||['V03','V04','V05','V01','P01','D01','D02','D03','V07','V02','D05','V08','U1座'].includes(id))
  updateDetail();showParts();space.scrollTop=0
  if(!boardOnly&&(solo||p.group==='控制板'&&p.id!=='PCB'))focusPart()
  if(boardOnly&&id==='PCB')focusPart(true)
@@ -104,7 +106,7 @@ function drawBom(){
  shown=XQParts.filter(p=>(filter==='全部'||p.group===filter)&&imatch(p,query)&&(!$('#supplyFilter').value||TJBuy[p.id].status===$('#supplyFilter').value))
  $('#groups').innerHTML=['全部',...grps].map(g=>'<button class="'+(g===filter?'sel':'')+'">'+g+'</button>').join('')
  $$('#groups button').forEach(b=>b.onclick=()=>{filter=b.textContent;drawBom()})
- $('#rows').innerHTML=shown.map(p=>'<tr tabindex="0" data-row="'+p.id+'"><td>'+p.id+'</td><td>'+p.name+'</td><td>'+Purchase.button(p)+'</td><td>'+p.model+'</td><td>'+(p.code||Purchase.accessoryCodes(p.id).map(c=>'<small>配套 '+c+'</small>').join('<br>'))+'</td><td>'+p.qty+' '+p.unit+'</td><td>'+p.spare+'</td><td>'+money(p.price)+'</td><td>'+money((p.spare+p.qty)*p.price)+'</td></tr>').join('')||'<tr><td colspan=9 class="empty">没有符合条件的物料</td></tr>'
+ $('#rows').innerHTML=shown.map(p=>'<tr tabindex="0" data-row="'+p.id+'"><td>'+p.id+'</td><td>'+p.name+'</td><td>'+Purchase.button(p)+'</td><td>'+p.model+'</td><td>'+(p.code||Purchase.accessoryCodes(p.id).map(c=>'<small>配套 '+c+'</small>').join('<br>'))+'</td><td>'+p.qty+' '+p.unit+'</td><td>'+p.spare+'</td><td>'+money(p.price)+(rateLabel(p.id)==='暂估单价'?'':'<small class="quoted">'+rateLabel(p.id)+'</small>')+'</td><td>'+money((p.spare+p.qty)*p.price)+'</td></tr>').join('')||'<tr><td colspan=9 class="empty">没有符合条件的物料</td></tr>'
  $('#shown').textContent='当前 '+shown.length+' 项　含备料 '+money(shown.reduce((s,p)=>s+(p.qty+p.spare)*p.price,0))
  $$('[data-row]').forEach(r=>{r.onclick=e=>{if(!e.target.closest("button,a"))select(r.dataset.row,by(r.dataset.row).refs.find(k=>k.toLowerCase()===query.trim().toLowerCase())||'','bom')};r.onkeydown=e=>{if(e.target===r&&e.key==='Enter')r.click()}})
  $('.tableWrap').scrollTop=0
@@ -113,7 +115,7 @@ $('#bomSearch').oninput=drawBom
 $('#supplyFilter').onchange=drawBom
 $('#orderBook').href=window.XQDocs?.bom||'files/bom.xlsx'
 $('#csv').onclick=()=>{
- let xs=[['编号','分组','名称','规格','立创编码','单位','装机','备料','预算单价','采购小计','装配提示','资料',...Purchase.head],...shown.map(p=>[p.id,p.group,p.name,p.model,p.code,p.unit,p.qty,p.spare,p.price,((p.qty+p.spare)*p.price).toFixed(2),p.note,p.url,...Purchase.cells(p)])]
+ let xs=[['编号','分组','名称','规格','立创编码','单位','装机','备料','预算单价','价格依据','采购小计','装配提示','资料',...Purchase.head],...shown.map(p=>[p.id,p.group,p.name,p.model,p.code,p.unit,p.qty,p.spare,p.price,rateLabel(p.id),((p.qty+p.spare)*p.price).toFixed(2),p.note,p.url,...Purchase.cells(p)])]
  let src=xs.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n')
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',src],{type:'text/csv;charset=utf-8;'}));a.download='TJ02-A_'+filter+'物料.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
 }
@@ -121,22 +123,28 @@ function navigate(to){
  if(to===page)return
  lastPage=page;page=to;tween=null;run=false;keys.clear();spin=false;orbit.autoRotate=false;$('#hover').hidden=true
  $$('nav button').forEach(b=>{b.classList.toggle('on',b.dataset.page===page);b.setAttribute('aria-current',b.dataset.page===page?'page':'false')})
- space.className=page;space.hidden=page==='bom';$('#bom').hidden=page!=='bom';space.scrollTop=0
+ space.className=page;space.hidden=page==='bom'||page==='bench';$('#bench').hidden=page!=='bench';$('#bom').hidden=page!=='bom';space.scrollTop=0
  for(let el of ['#match','#raceHUD'])$(el).hidden=page!=='race'
  $('#detail').hidden=page!=='model'||!chosen;$('#browse').hidden=page!=='model'||!!chosen;$('#modelHUD').hidden=page!=='model'
+ if(page==='bench')return
  if(page==='bom'){if(!$('#rows').children.length)drawBom();return}
  if(page==='race'){if(!field)arenaInit();syncMatch()}
  else{camera.near=.4;camera.far=15000;camera.fov=29;orbit.enabled=true;orbit.maxDistance=4400;orbit.minDistance=6;orbit.maxPolarAngle=Math.PI*.94;syncTools();modelHome=true}
  wide(false);if(page==='model'){if(boardOnly)focusPart(true);else if(solo)focusPart();else if(sight){sight=false;controls('sight')}}
 }
+Bench.init()
+document.addEventListener('click',e=>{
+ if(e.target.closest('[data-photo]'))dialog('<div class="fullM2"><h2>AOME M2 · 供方选款原图</h2><img src="'+Bench.photo()+'" alt="M2 720P 150 ANSI 机身与规格"><p>86 × 86 × 86 mm，460 g。图为本次询价款。三维模型展示相对位置，镜头偏心量和接口坐标待量。</p></div>')
+ if(e.target.closest('[data-checklab]')){$('#modal').close();navigate('bench')}
+})
 $$('[data-page]').forEach(b=>b.onclick=()=>{if(b.dataset.page==='model'&&page==='model')controls('home');else navigate(b.dataset.page)})
 function dialog(html){if(run){run=false;syncMatch()}$('#dialogBody').innerHTML=html;if(!$('#modal').open)$('#modal').showModal();$('#modal').scrollTop=0}
 $('#dismiss').onclick=()=>$('#modal').close();$('#modal').onclick=e=>{if(e.target.id==='modal'&&!e.target.firstElementChild.contains(e.target))$('#modal').close()}
 document.addEventListener('click',async e=>{let el=e.target.closest('[data-copy]');if(el)try{await navigator.clipboard.writeText(el.dataset.copy);let prevHTML=el.innerHTML;el.innerHTML=icon('Check')+(el.closest('.shareBox,.buyCopy')?'已复制':'');setTimeout(()=>el.innerHTML=prevHTML,1700)}catch{window.prompt('请复制',el.dataset.copy)}})
-$('#docs').onclick=()=>dialog('<h2>设计资料</h2><button class="outline" data-buy="list">'+icon('ShoppingCart')+'逐项查看采购渠道</button><p>模型采用二手主机和消费级投影方案。板上器件按设计坐标放置，外购模块与线束为示意。</p>'+[['book','技术方案报告','PDF','BookOpen'],['bom','采购与装配清单（含商品链接）','XLSX','ClipboardList'],['schematic','控制板原理图','PDF','CircuitBoard'],['wiring','供电与信号接线图','PNG','Cable'],['optics','结构与光路尺寸图','PNG','Ruler'],['eda','嘉立创 EDA 工程与制板文件','ZIP','Package'],['scan','工位与扫描流程','PNG','ScanEye'],['check','规则自检与验算脚本','ZIP','Boxes'],['host','低配主机验收脚本与记录','ZIP','Package'],['targets','投影验样图与 36 帧序列','ZIP','Aperture'],['complete','完整设计包（含 Word 和赛题）','ZIP','Package']].map(([f,t,k,i])=>'<a class="doc" href="'+(window.XQDocs?.[f]||'files/'+f+'.'+k.toLowerCase())+'" download="TJ02-A_'+t+'.'+k.toLowerCase()+'">'+icon(i)+t+'<span>'+k+'</span>'+icon('Download')+'</a>').join('')+'<h3>比赛依据</h3><a class="ext" target="_blank" rel="noopener noreferrer" href="https://gd.moocollege.com/home/newsDetails?newsId=131732">第十五届全国大学生光电设计竞赛第一轮通知 '+icon('ExternalLink')+'</a>')
+$('#docs').onclick=()=>dialog('<h2>设计资料</h2><button class="outline" data-buy="list">'+icon('ShoppingCart')+'逐项查看采购渠道</button><p>2.0 采用全新 N100、单相机和 M2。板上器件按设计坐标放置，外购模块与线束为示意。</p>'+[['book','技术方案报告','PDF','BookOpen'],['bom','采购与装配清单（含商品链接）','XLSX','ClipboardList'],['schematic','控制板原理图','PDF','CircuitBoard'],['wiring','供电与信号接线图','PNG','Cable'],['optics','结构与光路尺寸图','PNG','Ruler'],['eda','嘉立创 EDA 工程与制板文件','ZIP','Package'],['scan','工位与扫描流程','PNG','ScanEye'],['check','规则自检与验算脚本','ZIP','Boxes'],['panel','P13 结果显示联调','ZIP','Package'],['host','单机实拍解码与主机测试','ZIP','Package'],['m2','AOME M2 供方选款图','PNG','Aperture'],['targets','投影验样图与 36 帧序列','ZIP','Aperture'],['complete','完整设计包（含 Word 和赛题）','ZIP','Package']].map(([f,t,k,i])=>'<a class="doc" href="'+(window.XQDocs?.[f]||'files/'+f+'.'+k.toLowerCase())+'" download="TJ02-A_'+t+'.'+k.toLowerCase()+'">'+icon(i)+t+'<span>'+k+'</span>'+icon('Download')+'</a>').join('')+'<h3>比赛依据</h3><a class="ext" target="_blank" rel="noopener noreferrer" href="https://gd.moocollege.com/home/newsDetails?newsId=131732">第十五届全国大学生光电设计竞赛第一轮通知 '+icon('ExternalLink')+'</a>')
 function rules(){dialog(raceRules())}
 $('#math').onclick=rules
-$('#help').onclick=()=>page==='race'?rules():dialog('<h2>如何查看测量仪</h2><h3>旋转和拆解</h3><p>拖动模型旋转，滚轮或双指缩放，右键拖动平移。点「爆炸图」分离各层，点标注、零件或部件列表查看型号和装配说明。</p><h3>查看控制板</h3><p>搜索 R9、J5 等位号，点「单独查看」放大器件。点「查看主板总成」可直接在板上选取元器件，查看各位号的引脚网络。标定器材和外置电源仅在物料清单中列出。</p><h3>购买元器件</h3><p>点击部件详情或物料表中的采购渠道，查看商品页、复制询价单或搜索三个平台。立创批量配单可下载 18 种带编码的元器件。可在「报价试算」里填入实际到手价。</p><h3>模拟测量</h3><p>在「赛场仿真」选择单次扫描或三次取中，再点「开始测量」。可以切换观察视角、随机抽件和复测，提交后查看模拟评分。</p>')
+$('#help').onclick=()=>page==='race'?rules():dialog('<h2>如何查看测量仪</h2><h3>旋转和拆解</h3><p>拖动模型旋转，滚轮或双指缩放，右键拖动平移。点「爆炸图」分离各层，点标注、零件或部件列表查看型号和装配说明。</p><h3>查看控制板</h3><p>搜索 R9、J5 等位号，点「单独查看」放大器件。点「查看主板总成」可直接在板上选取元器件，查看各位号的引脚网络。标定器材和外置电源仅在物料清单中列出。</p><h3>样机验证</h3><p>先对照供方图片和 3D 模型，再在样机验证中试算实测偏轴、记录投影与卷帘相机试验。真实成像、体积精度和赛时仍需验证。</p><h3>购买元器件</h3><p>点击部件详情或物料表中的采购渠道，查看商品页、复制询价单或搜索三个平台。立创批量配单可下载 18 种带编码的元器件。可在「报价试算」里填入实际到手价。</p><h3>模拟测量</h3><p>在「赛场仿真」选择单次扫描或三次取中，再点「开始测量」。可以切换观察视角、随机抽件和复测，提交后查看模拟评分。</p>')
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').open){if(space.classList.contains('wide'))wide(false);else if(chosen)closeDetail()}})
 new ResizeObserver(()=>resize()).observe(stg);drawList();resize();home(true);syncTools();requestAnimationFrame(renderFrame)
 
@@ -156,10 +164,10 @@ function sharePanel(){
  const base=window.demoAddress; if(!base){dialog('<h2>分享 Ywent2</h2><p>这是本地文件。可以直接转发离线版 HTML，或从部署后的站点复制网址和二维码。</p>');return}
  let context='',title=''
  if(page==='race'){
-  context='#race='+seed+'&mode='+mode;title='复制本组样件链接'
+  context='#race='+seed+'&mode='+mode+(seed!==bSeed?'&b='+bSeed:'');title='复制本组样件链接'
  }else if(page==='model'&&chosen){
   context='#part='+encodeURIComponent(chosen)+(chosenRef?'&ref='+encodeURIComponent(chosenRef):'');title='复制当前部件链接'
- }else if(page==='bom'){context='#bom=1';title='复制清单链接'}
+ }else if(page==='bench'){context='#bench=1';title='复制验证页链接'}else if(page==='bom'){context='#bom=1';title='复制清单链接'}
  else if(expEnd){context='#explode=1';title='复制爆炸图链接'}
  dialog('<div class="shareBox"><h2>分享 Ywent2</h2><p>扫码打开整机展示、物料清单和赛场仿真。</p><img width="190" height="190" src="'+window.demoQR+'" alt="Ywent2网页二维码">'+
  '<a class="ext" download="Ywent2_二维码.png" href="'+window.demoQR+'">'+icon('Download')+'保存二维码</a><button class="primary" data-copy="'+base+'">'+icon('Copy')+'复制展示链接</button>'+
@@ -179,8 +187,12 @@ function jumpToView(){
  }else if(args.has('race')){
   let n=Number(args.get('race'))
   seed=Number.isInteger(n)&&n>=1&&n<=9999?n:1
+  const other=Number(args.get('b'))
+  bSeed=Number.isInteger(other)&&other>0&&other<=9999?other:seed
   navigate('race');$('[data-mode="'+(args.get('mode')==='repeat'?'repeat':'regular')+'"]').click()
- }else if(args.has('bom'))navigate('bom')
+  if(args.get('view')==='sample'&&view!=='sample')$('#bLook').click()
+ }else if(args.has('bench'))navigate('bench')
+ else if(args.has('bom'))navigate('bom')
  else if(args.has('explode')){navigate('model');controls('explode')}
 }
 window.addEventListener('hashchange',jumpToView)

@@ -54,19 +54,17 @@ function line3(g,points,color,opacity=.65){
 function tri(g,a,b,c){
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute([...a,...b,...c],3));R.mesh(g,geo,new T.MeshBasicMaterial({color:0x079bb4,side:T.DoubleSide,transparent:true,opacity:.085,depthWrite:false}))
 }
-const cc=[0,366,0],fo=[[-82,16,-145.83],[82,16,-145.83],[82,16,145.83],[-82,16,145.83]]
+const px=TJLab.optics,rx=350*px.tan,zl=(350*px.c+rx*px.s)/2.4,zr=(350*px.c-rx*px.s)/2.4
+const cc=[0,366,0],fo=[[-rx,16,-zl],[rx,16,-zr],[rx,16,zr],[-rx,16,zl]]
 line3(optic,[...fo,fo[0]],0x0aa7b8)
 fo.forEach((p,i)=>{tri(optic,cc,p,fo[(i+1)%4]);line3(optic,[cc,p],0x069da6)})
-for(let s of [-1,1]){
- const eye=[0,366,s*94]
- R.tube(optic,[eye,[0,76,0],[0,17,-19*s]],1.4,new T.MeshBasicMaterial({color:0xe48828,depthTest:false,transparent:true,opacity:.92})).renderOrder=55
-}
+R.tube(optic,[[0,386,90],[0,17,-30]],1.4,new T.MeshBasicMaterial({color:0xe48828,depthTest:false,transparent:true,opacity:.92})).renderOrder=55
 for(let j=-5;j<=5;j++)line3(optic,[[j*10,90,-94],[j*10,90,94]],0x0799b2,.7)
 const tagInfo=[
- ['V04','工业相机',[0,384,105],-1,49],
+ ['V04','卷帘相机',[0,413,109],-1,49],
  ['D01','步进电机',[-190,391,154],-1,-41],
- ['V02','显示屏幕',[-116,60,160],-1,14],
- ['V03','投影光机',[40,408,0],1,25],
+ ['P13','结果小屏',[-12,66,148],-1,14],
+ ['V03','AOME M2',[37,408,32],1,25],
  ['PCB','控制主板',[220,86,47],1,-3],
  ['P05','急停开关',[163,89,148],1,41]
 ]
@@ -133,9 +131,11 @@ function focusPart(board=false){
  if(b.isEmpty())return
  let ctr=b.getCenter(V()),size=b.getSize(V())
  let dir=chosen==='V04'?V(.6,-.65,1):chosen==='D04'?V(.37,.45,1):V(.66,.67,1)
+ if(chosen==='V03')dir=solo?V(-.66,.27,1):V(.3,-1,.69)
+ if(chosen==='V05')dir=V(.56,-1,.54)
  if(chosen==='D01')dir=V(.62,.15,1)
  if(board||['PCB','U1','U1座'].includes(chosen)||chosenRef)dir=V(1,.03,.025)
- pose(ctr,dir,Math.max(17,size.length()*2.6*Math.max(1,h/w)));modelHome=false
+ pose(ctr,dir,Math.max(17,size.length()*(chosen==='V03'&&solo?2.11:2.6)*Math.max(1,h/w)));modelHome=false
 }
 function highlight(id='',ref=''){
  if(over===id+ref)return
@@ -154,6 +154,8 @@ function highlight(id='',ref=''){
  dirty=true
 }
 function showParts(){
+ parts.find(p=>p.name==='V03')?.userData.inspect?.(solo&&chosen==='V03')
+
  over=null;highlight('');floor.visible=!solo&&!boardOnly;optic.visible=sight&&!solo&&!boardOnly;needsShadow=true;dirty=true
 }
 function explode(yes){
@@ -206,7 +208,7 @@ window.addEventListener('board-ready',()=>dirty=true)
 function renderFrame(now){
  let dt=Math.min(.15,(now-prev)/1000);prev=now
  requestAnimationFrame(renderFrame)
- if(page==='bom'||document.hidden||!w||!h)return
+ if(page==='bom'||page==='bench'||document.hidden||!w||!h)return
  if(tween){
   let a=clamp((now-tween.start)/470,0,1),t=a*a*(3-2*a)
   camera.position.lerpVectors(tween.from,tween.to,t);orbit.target.lerpVectors(tween.old,tween.target,t)

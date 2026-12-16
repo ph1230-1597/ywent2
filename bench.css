@@ -1,0 +1,69 @@
+/* Ywent2 · single-station verification */
+.brand small{color:#00716f;background:#e3f6f4;font-size:12px;letter-spacing:0;padding:3px 6px;border-radius:6px}
+nav{gap:clamp(12px,1.7vw,36px)}
+#stage .labBtn{display:inline-flex;pointer-events:auto;gap:8px;margin-top:17px;color:#016e6a;background:#f6fffe;border:1px solid #a6d8d6;border-radius:9px;box-shadow:0 2px 5px #144b5710;font-size:13px}
+#stage .labBtn:hover{background:#e1f7f4}
+#bench{background:#f3f7f9;overflow-y:auto;height:calc(100dvh - var(--header));color:var(--ink)}
+.benchWrap{max-width:1280px;padding:30px 4% 60px;margin:auto}
+.benchBanner,.brow,.bsummary button,.benchBtns,.entryRow,.legend,.labStops{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.benchBanner{margin-bottom:20px}
+.benchBanner h1{margin:4px 0 0;font-size:1.85rem}
+.bcols{display:grid;grid-template-columns:1.19fr 1fr;gap:18px;align-items:start}
+.bstack{display:grid;gap:18px}
+.bcard{background:white;border:1px solid #e0e8ed;padding:20px 22px;border-radius:16px;min-width:0;box-shadow:0 3px 8px #17485604}
+.bcard h2{font-size:1.08rem}
+.bcard p{font-size:.89rem;color:#526677;line-height:1.72;margin:9px 0 12px}
+.bcard p.fine{font-size:.8rem;color:#617588;margin:10px 0 0}
+.bPrice,#labHeight,#doneLab{color:#007c75;font-variant-numeric:tabular-nums}
+.bPrice{font-size:1.24rem}
+.bstatus{padding:5px 10px;font-size:.8rem;color:#016e68;background:#ddf6f0;border-radius:8px}
+.bstatus.low{background:#ffedcd;color:#865819}
+.labView{background:#122e40;padding:5px 7px 14px;border-radius:12px;color:white;margin:13px 0 17px}
+.labView svg{display:block;width:100%;height:auto;font-variant-numeric:tabular-nums}
+.legend{justify-content:center;font-size:.78rem;color:#cce0ee;gap:20px}
+.legend span:before{content:"";display:inline-block;width:10px;height:10px;background:#33d7c2;border-radius:3px;margin-right:6px}
+.legend span:nth-child(2):before{background:#70aff7}
+.legend span:nth-child(3):before{border:1px dashed #ffcd81;background:none;box-sizing:border-box}
+.opticCard label{font-size:.87rem;font-weight:550}
+#labH{display:block;width:100%;margin:10px 0 0;accent-color:#008783;cursor:pointer}
+.labStops button{font-size:.78rem;color:#4b6577;min-height:25px;padding:4px}
+.bStats{display:grid;grid-template-columns:repeat(4,1fr);margin:14px 0;padding:14px 0;border-block:1px solid #e5ecef}
+.bStats div{font-size:.78rem;color:#5e7182;text-align:center;border-right:1px solid #e6eef1}
+.bStats div:last-child{border:none}
+.bStats b{display:block;color:#17384c;font-size:1.04rem;margin-top:5px;font-variant-numeric:tabular-nums}
+.bStats small{font-size:.7rem;font-weight:500}
+.bcard summary{font-size:.9rem;cursor:pointer;font-weight:600;color:#007470;padding:6px 0}
+.entryRow{align-items:flex-end}
+.entryRow input{display:block;margin-top:6px;border:1px solid #cedce4;width:100%;min-width:50px;border-radius:7px;padding:8px}
+.entryRow label{flex:1;min-width:0;font-size:.8rem}
+.sampleRows button{display:grid;width:100%;grid-template-columns:50px 1fr auto 17px;text-align:left;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #e5edf1;border-radius:0}
+.sampleRows img{width:50px;height:42px;border-radius:6px;object-fit:contain;background:#f4f8fa}
+.sampleRows small{display:block;margin-top:4px;font-weight:400;color:#657687;line-height:1.5}
+.sampleRows strong{color:#10746d}
+.sampleRows svg{color:#7f919d;height:16px}
+.sampleRows b{font-weight:600}
+.bsummary{font-size:.83rem;border-top:1px solid #e1ecf0;color:#4c6676;padding-top:7px}
+.bsummary button{color:#007570;font-size:.87rem;padding:5px 0}
+.benchBtns{flex-wrap:wrap;justify-content:flex-start}
+.benchBtns :is(button,a),.entryRow button{font-size:.83rem;padding:8px 10px}
+.benchBtns a{background:#e7f6f4;color:#00746e;border:1px solid #d5efec}
+.bchecks{margin:18px 0}
+.checkGrid{display:grid;grid-template-columns:1fr 1fr;gap:13px 26px;margin:12px 0 17px}
+.checkGrid label{display:flex;align-items:flex-start;gap:10px;cursor:pointer;border-top:1px solid #e1e8ec;padding:12px 0 0}
+.checkGrid strong{font-size:.91rem;font-weight:600}
+.checkGrid small{display:block;font-size:.84rem;line-height:1.7;color:#506678;margin-top:5px}
+.checkGrid input{margin:2px 0 0;accent-color:#008783;width:17px;height:17px;flex:none}
+.checkGrid label:has(input:checked) strong{color:#008783}
+.m2photo{display:block;width:100%;height:auto;border-radius:9px;border:1px solid var(--line);margin:8px 0}
+.m2stamp{display:flex;gap:7px;justify-content:space-between;align-items:center;font-size:.8rem;color:#566e7c;line-height:1.6;margin:11px 0}
+.m2stamp button{color:#00716f;background:#edf8f6;flex:none;font-size:.83rem;padding:6px 9px}
+#modal:has(.fullM2){width:min(1050px,95vw);max-width:1050px}
+.fullM2 img{width:100%;height:auto;max-height:72vh;object-fit:contain}
+.fullM2 p{margin-top:7px}
+.quoted{display:block;font-size:.72rem;color:#08726c;margin-top:4px}
+@media(min-width:801px) and (max-width:1120px){header nav{position:static;transform:none;gap:10px}header nav button{padding:6px 2px;font-size:.86rem}nav button svg{display:none}header{gap:10px}.brand small{display:none}.headActions{gap:5px}.bcard{padding:16px}.benchWrap{padding-inline:2.4%}.bStats small{display:none}}
+@media(max-width:900px){.bcols,.checkGrid{grid-template-columns:1fr}.bcols,.bstack{gap:13px}}
+@media(max-width:800px){header nav{width:100%;gap:0;display:grid;grid-template-columns:repeat(4,1fr);padding-inline:7px}header nav button{justify-content:center;gap:5px;font-size:.87rem;padding-inline:1px}#stage .labBtn{display:none}.benchWrap{padding:18px 12px 52px}.benchBanner h1{font-size:1.4rem}.benchBanner{margin:0 3px 16px}.bcard{padding:16px;border-radius:13px}.bcard h2{font-size:1rem}.sampleRows button{grid-template-columns:42px 1fr auto 14px;font-size:.84rem}.sampleRows img{width:42px}.bStats small{display:none}.bStats b{font-size:.97rem}.bStats div{font-size:.74rem}.labView{margin:10px 0}.bchecks{margin-top:14px}}
+@media(max-width:490px){header nav button svg{display:none}.entryRow{flex-wrap:wrap}.entryRow button{padding-inline:6px}.entryRow label{font-size:.76rem}}
+@media(max-width:365px){.brand small{display:none}.bcard{padding:12px}.bcard p{font-size:.85rem}.legend{gap:12px}.bStats div{font-size:.71rem}.headActions{gap:2px}}
+

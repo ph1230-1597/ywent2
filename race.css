@@ -41,3 +41,11 @@
  #raceBar .primary{padding-inline:7px}
  #views button{padding-inline:8px}
 }
+
+#bPicker{border-bottom:1px solid var(--line);padding:14px 0 12px}
+#bPicker label{font-weight:650;font-size:.93rem}
+#bPicker button{min-height:31px;font-size:.84rem;padding:4px 10px;white-space:nowrap}
+#bPicker .bControls{display:flex;gap:7px;margin:9px 0 5px}
+#bForm{padding:7px;min-width:0;flex:1;font:inherit;font-size:.88rem;color:inherit;border-radius:8px;border:1px solid var(--line);background:white}
+#bNote{font-size:.79rem;color:var(--muted)}
+#bLook.active{background:var(--a);color:#fff}

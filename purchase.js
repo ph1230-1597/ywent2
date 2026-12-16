@@ -9,10 +9,10 @@ const Purchase=(()=>{
  ]
  const board=XQParts.filter(p=>p.code).map(p=>[p.id,p.code,p.qty+p.spare,p.model])
  const supplierRefs={
-  V02:[['屏幕接线与文档','https://docs.waveshare.net/5inch_HDMI_LCD_H/User-Guide-PC/']],
-  V03:[['同系列样机价格参考','https://electronics.alibaba.com/product/projector-dlp-720p'],['旧版 M2 偏移参数','https://pdt.static.globalsources.com/IMAGES/PDT/SPEC/772/K1223598772.pdf#page=1']],
-  V04:[['海康机器人规格','https://www.hikrobotics.com/cn/machinevision/productdetail/?id=9920']],
-  V05:[['原厂镜头图纸','https://www.hikrobotics.com/cn2/source/vision/document/2023/4/27/MVL-MF0828M-8MP_20221024.pdf']],
+  V01:[['厂商公布的销售渠道','https://www.texhoominipc.com/contact-us/'],['参考配置与尺寸','https://detail.zol.com.cn/2112/2111285/param.shtml']],
+  V02:[['A3504MG100 规格表','https://51camera.com.cn/uploadfile/2021/1121/20211121014150110.pdf#page=2']],
+  V03:[['条纹投影技术综述','https://www.mdpi.com/2673-8244/6/1/3'],['DLP 偏轴图解','https://cdn.sparkfun.com/assets/0/0/7/e/8/16437-Getting-Started-DLP660TE_Digital_Micromirror_Device__DMD_.pdf#page=14']],
+  V04:[['华睿规格书','https://51camera.com.cn/uploadfile/2021/1121/20211121014150110.pdf#page=2'],['GigE 使用手册','https://file.irayple.com/download/CPQ/GigE_%2810GigE%29_Area_Scan_Camera_User_s_Manual_V1.0.0.pdf']],
   D05:[['欧姆龙规格','https://www.ia.omron.com/products/family/436/specification.html'],['工作模式及接线','https://www.ia.omron.com/data_pdf/cat/ee_e617-e1_3_1_csm1074318.pdf?id=436#page=5']],
   D06:[['DRV8825 参考板','https://www.pololu.com/product/2133']],
   P01:[['插座尺寸及载流','https://www.kycon.com/Pub_Eng_Draw/KPJX-PM-4S.pdf']],
@@ -22,7 +22,7 @@ const Purchase=(()=>{
   T01:[['明纬规格与针脚','https://www.meanwell.com.cn/upload/pdf/GST160A/GST160A-SPEC-CN.PDF']],
   PCB:[['板厂操作说明','https://www.jlc.com/portal/server_guide_4041.html']]
  }
- const related={V01:['V06','V04','V02','V03'],V03:['V06','M03','P08','T01'],V04:['V05','V07','D07'],V05:['V04','M03'],V06:['V02','V03'],V07:['V04','D07'],D01:['D02','D03','D06'],D05:['P14'],D07:['V06','V07'],P01:['T01'],P02:['P08'],P08:['P10'],P09:['P10'],P10:['P06','P07','P08','P09'],T01:['P01','P06'],M03:['V03','V04','V05'],U1:['U1座','P03']}
+ const related={V01:['V04','V03','P13','V07'],V02:['V04','V07'],V03:['V06','M03','P08','T01'],V04:['V05','V02','V07','D07'],V05:['V04','M03'],V06:['V01','V03'],V07:['V04','V02','D07'],D01:['D02','D03','D06'],D05:['P14'],D07:['V06','V07'],P01:['T01'],P02:['P08'],P08:['P10'],P09:['P10'],P10:['P06','P07','P08','P09'],T01:['P01','P06'],M03:['V03','V04','V05'],U1:['U1座','P03']}
  function keywords(p){
   const b=meta(p.id)
   return [b.status,...b.items.flatMap(i=>[i.title,i.shop,i.q,i.kind])].join(' ')
@@ -55,12 +55,12 @@ const Purchase=(()=>{
  }
  function costing(){
   return '<div class="purchase" data-part="price"><div class="eyebrow"><span></span>TJ02-A　/　报价试算</div><h2>按到手价核算预算</h2>'+
-   '<div class="buyNote">填入整套含运费价格。已有能用的主机可将 V01 填 0。复用时仍需按赛方规定申报实际成本。</div>'+
-   '<div class="trialInputs">'+[['V01','主机含电源'],['V03','投影仪'],['V06','线材与转接']].map(([k,t])=>'<label>'+t+'（元）<input aria-label="'+t+'" type="number" id="price'+k+'" min="0" max="999999" step="0.01" value="'+by(k).price+'"></label>').join('')+'</div>'+
-   '<div class="trialResults" role="status" id="trialTotals"></div><p id="difference"></p><div class="buyEnd">计入估价按装机价扣除通用主机和显示屏。试算只在当前窗口生效，清单与采购表仍保留估算价。</div><div class="crossLinks"><button id="priceReset">恢复估价</button><button data-buy="V01">选主机</button><button data-buy="V03">选光机</button></div></div>'
+   '<div class="buyNote">填入含税运的单价。主机按控制价，光学三件按团队选款价，其他为暂估。借用仍需按赛规申报。</div>'+
+   '<div class="trialInputs">'+[['V03','投影仪'],['V04','相机'],['V05','镜头'],['V02','相机供电'],['V06','HDMI 线'],['V07','网线单根'],['V01','主机含电源']].map(([k,t])=>'<label>'+t+'（元）<input aria-label="'+t+'" type="number" id="price'+k+'" min="0" max="999999" step="0.01" value="'+by(k).price+'"></label>').join('')+'</div>'+
+   '<div class="trialResults" role="status" id="trialTotals"></div><p id="difference"></p><div class="buyEnd">计入估价按装机价仅扣除通用主机。试算只在当前窗口生效，清单与采购表仍保留估算价。</div><div class="crossLinks"><button id="priceReset">恢复估价</button><button data-buy="V01">选主机</button><button data-buy="V03">选光机</button></div></div>'
  }
  function bindPrice(modal){
-  const fields=['V01','V03','V06'].map(id=>[id,modal.querySelector('#price'+id)])
+  const fields=['V01','V02','V03','V04','V05','V06','V07'].map(id=>[id,modal.querySelector('#price'+id)])
   function priceCheck(){
    const result=modal.querySelector('#trialTotals'),extra=modal.querySelector('#difference')
    extra.textContent=''
@@ -68,22 +68,21 @@ const Purchase=(()=>{
    const edits=Object.fromEntries(fields.map(([k,e])=>[k,e.valueAsNumber])),cost=p=>edits[p.id]??p.price
    const installed=XQParts.reduce((a,p)=>a+p.qty*cost(p),0)
    const sum=XQParts.reduce((a,p)=>a+(p.qty+p.spare)*cost(p),0)
-   const net=installed-edits.V01-by('V02').price
+   const net=installed-edits.V01
    result.innerHTML=[['含备料采购',sum],['装机估价',installed],['计入估价',net]].map(([n,x])=>'<div>'+n+'<strong>'+money(x)+'</strong></div>').join('')
-   const gap=1050+70-edits.V01-edits.V06
-   extra.textContent='主机与整套视频线合计 '+money(edits.V01+edits.V06)+'，比原主机 1,050 元加线材 70 元'+(Math.abs(gap)<.005?'持平。':(gap>0?'节省 ':'超出 ')+money(Math.abs(gap))+'。')
+   const optics=edits.V03+edits.V04+edits.V05
+   extra.textContent='核心三件 '+money(optics)+'。单工位各买一件 '+money(optics+edits.V02+edits.V06+edits.V07)+'（借电脑和支架）。全套如借到 T02 标定器材和 T03 样件，预计支出 '+money(sum-by('T02').price-by('T03').price)+'。'
   }
   for(let [,el] of fields)el.oninput=priceCheck
   modal.querySelector('#priceReset').onclick=()=>{for(let [k,el] of fields)el.value=by(k).price;priceCheck()}
   priceCheck()
  }
  function hostInfo(){
-  return '<div class="hostTest"><h3>8 GB 内存怎么用</h3><p>逐个停位采集，双路原图先写 SSD。每次只解码 64 行，把有效高度写入同一张工位图。保留灰度原图，无需同时加载三件目标，也无需独显。</p>'+
-  '<div class="trialResults"><div>每对 Mono8<strong>9.56 MiB</strong></div><div>每停位 36 对<strong>344.25 MiB</strong></div><div>三件六停位<strong>2.02 GiB</strong></div></div>'+
-  '<p>两台相机均为 2448 × 2048。三次扫描原始数据约 6.05 GiB。已有 128 GB SSD 可先试，装好系统和软件后建议留 20 GB 以上。4 GB 只建议在精简系统上验证，须观察整机内存和换页。</p>'+
-  '<details><summary>查看实测范围和验机步骤</summary><p>开发机 Ryzen 9 7845HX 跑合成图，单停位读图加解码三轮中位 0.791 秒，进程峰值 57.35 MiB。读取可能命中缓存。结果未包含系统、相机驱动、采集、三角化和融合，不能据此推算 M720q 整机耗时。</p>'+
-  '<p>先验 HDMI 与 DP 扩展，关闭无线。两台相机用独立 USB 3 接口，按 3 对/秒测试，核对 36 对帧号无缺漏，再检查投影同步。按每停位 19 秒完成采集、每件 10 秒重建和 6 秒融合的仿真预算实测。先跑一次三件全流程，留出复测及提交时间后再考虑三次取中。</p></details>'+
-  '<details id="timing"><summary>低配电脑能否在 10 分钟内完成</summary><p>填入实测秒数。采集含换图、等待与 36 对图写盘。处理含左右两组解码、重建和融合积分。预填值来自仿真，未用开发机跑分代替。</p>'+
+  return '<div class="hostTest"><h3>先用现有电脑试一站</h3><p>单路 2592 × 1944 Mono8，逐停位写入 SSD，再按 64 行分块解码。128 GB SSD 装好系统和软件后建议留 20 GB 空间。结果经 USB 给 Pico，HDMI 全屏输出条纹。</p>'+
+  '<div class="trialResults"><div>单帧<strong>4.81 MiB</strong></div><div>每停位 36 帧<strong>173 MiB</strong></div><div>三件六停位<strong>1.01 GiB</strong></div></div>'+
+  '<details><summary>开发机实测与目标机验收</summary><p>Ryzen 9 7845HX 合成图测试，写盘、读回及解码三轮合计耗时的中位数 0.499 秒，进程峰值 49.30 MiB。读回可能命中缓存。未测 N100、GigE 采图、投影同步、三角化和积分。</p>'+
+  '<p>在新主机上验证 720p 全屏、1 Gbps 点对点采图、固定曝光与 36 帧完整性。19 秒内收齐一组要求平均约 1.90 帧/秒。用实际卷帘相机调稳图等待时间，不按标称帧率倒推。禁用无线，先确认 GigE 直连符合赛方要求。</p></details>'+
+  '<details id="timing"><summary>低配电脑能否在 10 分钟内完成</summary><p>填入实测秒数。采集含换图、等待与 36 帧写盘。处理含左右两组解码、重建和融合积分。预填值来自仿真，未用开发机跑分代替。</p>'+
   '<div class="trialInputs"><label>每停位采集<input type="number" min="0.01" step="any" max="3600" value="19" id="capSec"></label><label>每件处理<input type="number" min="0.01" step="any" max="3600" value="16" id="cpuSec"></label></div>'+
   '<div id="timeResult" class="trialResults" role="status"></div><p id="timeHint"></p><div class="buyEnd">串行估算，每站定位 5 秒，每次站内移动 3 秒，提交 3 秒。若程序并行或需重拍，请按整机计时复核。</div></details>'+
   fileLink('下载低配主机验收脚本与记录','host','低配主机验收.zip')+'</div>'
@@ -102,12 +101,12 @@ const Purchase=(()=>{
  }
  function coverage(){
   return '<div class="hostTest"><h3>两次投影能否盖住目标</h3><div class="coverTop"><label for="sampleHeight">目标高度</label><strong id="heightLabel"></strong></div><input type="range" id="sampleHeight" min="0" max="120" value="120">'+
-   '<div class="coverPlot"><i></i><i></i><span>120 mm 目标宽度</span></div><p id="coverNumbers" role="status"></p><div class="buyEnd">蓝绿两条分别表示沿 X 左右移动 15 mm 后的照明范围。按 1.2 投射比、理想对中估算，未扣除偏轴、暗角和相机盲区。</div></div>'
+   '<div class="coverPlot"><i></i><i></i><span>120 mm 目标宽度</span></div><p id="coverNumbers" role="status"></p><div class="buyEnd">蓝绿两条分别表示沿 X 左右移动 15 mm 后的照明范围。假设 100% 偏轴为一侧落轴，并向相反方向倾斜 12.56°。现场要扣除暗角和视野盲区。</div></div>'
  }
  function bindHeight(modal){
   const range=modal.querySelector('#sampleHeight')
   range.oninput=()=>{
-   const h=+range.value,x=(350-h)/1.2*9/16
+   const h=+range.value,x=2*(350-h)*TJLab.optics.tan
    modal.querySelector('#heightLabel').textContent=h+' mm'
    modal.querySelectorAll('.coverPlot i').forEach((e,i)=>{e.style.width=x/2+'%';e.style.left=(100+(i?15:-15)-x/2)/2+'%'})
    modal.querySelector('#coverNumbers').textContent='单幅 '+x.toFixed(2)+' mm，两幅合并 '+(x+30).toFixed(2)+' mm，重叠 '+(x-30).toFixed(2)+' mm。理想情况下每侧余量 '+((x-90)/2).toFixed(2)+' mm。'
@@ -115,20 +114,35 @@ const Purchase=(()=>{
   range.oninput()
  }
 
+  function lcdAlt(){
+   const a=meta('V03').alt
+   if(!a)return''
+   const cell=(c,th)=>'<'+(th?'th':'td')+'>'+esc(c)+'</'+(th?'th':'td')+'>'
+   return '<details class="altBox" id="altLcd"><summary>LCD 备选对比 · '+esc(a.name)+'（'+esc(a.price)+'）</summary>'+
+    '<p class="buyNote">'+esc(a.verdict)+'</p>'+
+    '<div class="altWrap"><table class="altTable"><thead><tr><th>核对项</th><th>'+esc(a.name)+'</th><th>AOME M2 · 主方案</th></tr></thead><tbody>'+
+    a.rows.map(r=>'<tr>'+r.map((c,i)=>cell(c,!i)).join('')+'</tr>').join('')+'</tbody></table></div>'+
+    '<div class="altLinks"><span>'+esc(a.name)+'</span>'+a.links.map(([k,v])=>link(k,v)).join('')+'</div>'+
+    '<div class="ask"><details><summary>查看卖家询样话术</summary><p>'+esc(a.ask)+'</p></details>'+copy('复制询样话术',a.ask)+'</div>'+
+    '<div class="altLinks"><span>其他可询样</span>'+a.also.map(([k,v])=>link(k,v)).join('')+'</div><p class="altSmall">'+esc(a.alsoNote)+'</p>'+
+    fileLink('下载 LCD 与 M2 验样单 · 含卖家话术与实测记录表','complete','体积测量_2027_完整设计包.zip')+'</details>'
+  }
  function detail(p){
   const id=p.id,b=meta(id),near=related[id]||[]
   const n=p.qty+p.spare
   return '<div class="purchase" data-part="'+id+'"><div class="eyebrow"><span></span>'+id+'　/　'+b.status+'</div><h2>'+p.name+' <small>含备料 '+n+' '+p.unit+'</small></h2>'+
    '<div class="buyNote">'+esc(b.note)+'</div>'+
-   (id==='V01'?'<div class="hostLine">M720q Tiny　·　i3-8100T　·　8 GB + 256 GB SSD</div>':'')+
+   (id==='V01'?'<div class="hostLine">天虹 QN10-SE　·　全新 N100　·　8 GB + 128 GB</div>':'')+
    (b.contact?'<div class="buyContact"><span>'+esc(b.contact)+'</span>'+copy('复制邮箱',b.contact)+'</div>':'')+
    (b.ask?'<div class="ask"><details><summary>查看询价单</summary><p>'+esc(b.ask)+'</p></details>'+copy('复制询价单',b.ask)+'</div>':'')+
-   (id==='V01'?hostInfo():id==='V03'?coverage():'')+
+   (id==='V01'?hostInfo():id==='V03'?'<div class="benchBtns"><button class="outline" data-photo>查看供方原图</button><button class="outline" data-checklab>用实测偏轴试算</button></div>'+coverage()+lcdAlt():'')+
+   (id==='V04'?'<div class="batchActions">'+fileLink('实拍解码与主机测试','host','低配主机验收.zip')+'</div>':'')+
+   (id==='P13'?'<div class="batchActions">'+fileLink('P13 结果显示联调','panel','P13_结果显示联调.zip')+'</div>':'')+
    (id==='P09'?'<div class="batchActions">'+fileLink('下载 P09 转接板 Gerber','p09','P09_采样保险转接板_Gerber.zip')+'<small>独立打样，未经实物验证</small></div>':'')+
    '<div class="offers">'+b.items.map(line).join('')+'</div>'+
    (b.checks?'<div class="buyChecks">'+fileLink('验样图与 36 帧序列 · 1280 × 720','targets','V03_光机验样图.zip')+'<h3>消费投影验收清单</h3>'+b.checks.map(([k,v])=>'<p><b>'+k+'</b>'+esc(v)+'</p>').join('')+'</div>':'')+
    (id==='PCB'?fileLink('下载含 Gerber 的工程包','eda','TJ02-A_EDA.zip'):'')+
-   '<div class="crossLinks">'+(['V01','V03','V06'].includes(id)?'<button data-buy="price">报价试算</button>':'')+(p.code||codes.some(e=>e[0]===id)?'<button data-buy="lc">'+icon('CircuitBoard')+'立创批量配单</button>':'')+
+   '<div class="crossLinks">'+(['V01','V02','V03','V04','V05','V06','V07'].includes(id)?'<button data-buy="price">报价试算</button>':'')+(p.code||codes.some(e=>e[0]===id)?'<button data-buy="lc">'+icon('CircuitBoard')+'立创批量配单</button>':'')+
     (supplierRefs[id]||[]).map(([name,url])=>link(name,url)).join('')+
     near.map(k=>'<button data-buy="'+k+'">'+k+' '+by(k).name+icon('ChevronRight')+'</button>').join('')+'</div>'+
    '<div class="buyEnd">商品页与平台搜索均需联网，可能要求登录。若跳转失败，请复制搜词到对应 App。多家渠道可选其一，价格、库存和配送以商家为准。</div></div>'

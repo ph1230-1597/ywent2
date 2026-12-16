@@ -158,3 +158,22 @@
  #timing .trialResults>div{display:block}
  .hostLine{line-height:1.85}
 }
+
+.altBox{margin:14px 0;padding:0 15px;background:#f7fafb;border:1px solid #dce9ee;border-radius:12px}
+.altBox>summary{cursor:pointer;color:#835416;font-size:.88rem;font-weight:600;padding:13px 0;min-height:32px;line-height:1.6}
+.altBox[open]>summary{padding-bottom:2px}
+.altBox .buyNote{margin:8px 0 12px;background:#fff7ea;color:#5a3d12}
+.altWrap{overflow-x:auto;border:1px solid #dbe4e8;border-radius:9px;background:white}
+.altTable{width:100%;border-collapse:collapse;font-size:.85rem;line-height:1.6;font-variant-numeric:tabular-nums}
+.altTable :is(th,td){padding:9px 11px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;min-width:118px}
+.altTable thead th{background:#e8f2f3;color:#126669;font-weight:600;white-space:nowrap}
+.altTable tbody th{color:#34505f;font-weight:600;white-space:nowrap}
+.altTable tbody tr:last-child :is(th,td){border-bottom:0}
+.altTable td:last-child{color:#0b5f5b}
+.altLinks{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px;align-items:center}
+.altLinks span{color:var(--muted);font-size:.83rem;margin-right:2px}
+.altLinks a{font-size:.84rem;font-weight:550;border:1px solid #cfe3e2;background:white;border-radius:8px;padding:6px 10px;min-height:31px;display:inline-flex;align-items:center;gap:5px}
+.altLinks a:hover{background:#eaf6f5}
+.altLinks svg.icon{width:13px;height:13px}
+.altSmall{font-size:.8rem;line-height:1.7;color:#627181;margin:6px 0 0}
+.altBox .link{display:flex;margin-top:12px;color:#007571;font-size:.84rem;background:white}

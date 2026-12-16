@@ -4,7 +4,7 @@
 (()=>{
 'use strict'
 const {PI,abs,max,min,sqrt,sin,cos,floor,hypot,atan2}=Math
-const WT=[.2,.3,.5], FOCAL=1280*1.2, PERIOD=16, HIGH=350, BASE=94, STEP=.5
+const WT=[.2,.3,.5], FOCAL=1280*1.2, PERIOD=16, HIGH=350, BASE=90, STEP=.5
 const SPACING=135, OFFSET=15, SHIFTS=[-OFFSET,OFFSET]
 // One observation comprises both projector positions. Timings are assumptions.
 const POSITION=5, CAPTURE=19, MOVE=3, RECON=10, INTEGRATE=6
@@ -16,7 +16,104 @@ function random(seed){
  let n=seed>>>0
  return ()=>{n=(Math.imul(1664525,n)+1013904223)>>>0;return n/4294967296}
 }
-function targets(seed=1){
+// Each variant is built from disjoint footprints with a common level underside.
+// The same cells drive the meshes, height reconstruction and reference integrals.
+const bNames=['台阶槽孔组合体','L 形通孔座','斜坡长槽座','圆台盲孔座','双肩沉槽座','T 形孔槽座','阶梯锥孔座','双坡通孔座']
+function compound(p,key){
+ const index=(key-1)%bNames.length
+ const {w,d,h,r,rise,slotW,slotD,slotH,holeH}=p,X=w/2,Z=d/2,lo=h-rise
+ const blocks=[]
+ const part=(x0,x1,z0,z1,top,end=top)=>{const a={x0,x1,z0,z1,top,end,cuts:[]};blocks.push(a);return a}
+ const cut=(cell,kind,x,z,depth,radius,sx,sz)=>cell.cuts.push({kind,x,z,depth,r:radius,sx,sz})
+ const slot=(c,x,z,sx,sz,depth=slotH)=>cut(c,'slot',x,z,depth,0,sx,sz)
+ const hole=(c,x,z,R=r,depth=holeH,kind='bore')=>cut(c,kind,x,z,depth,R)
+ const through=(c,x,z,R=r)=>hole(c,x,z,R,c.top,'through')
+ switch(index){
+ case 0:{
+  part(-X,-w/6,-Z,Z,h)
+  const flat=part(-w/6,X,-Z,Z,lo)
+  slot(flat,0,0,slotW,slotD)
+  hole(flat,w/3,0)
+  break
+ }
+ case 1:{
+  part(-X,0,-Z,Z,h)
+  const tab=part(0,X,-Z,d*.07,4)
+  through(tab,X*.5,-d*.215)
+  break
+ }
+ case 2:{
+  part(-X,.06*w,-Z,Z,h,h-2*rise)
+  const flat=part(.06*w,X,-Z,Z,h-2*rise)
+  slot(flat,.28*w,0,slotW+5,slotD)
+  break
+ }
+ case 3:{
+  p.d=w
+  const disc=part(-X,X,-X,X,h)
+  disc.disk=X;disc.rim=X*.61;disc.outer=lo
+  hole(disc,0,0,r+4)
+  break
+ }
+ case 4:{
+  part(-X,-w*.18,-Z,0,h)
+  part(-X,-w*.18,0,Z,lo)
+  const flat=part(-w*.18,X,-Z,Z,h-2*rise)
+  slot(flat,w*.16,0,slotW+2,slotD)
+  break
+ }
+ case 5:{
+  const rail=part(-X,X,-Z,-.045*d,h)
+  hole(rail,-w*.3,-d*.274,r);hole(rail,w*.3,-d*.274,r)
+  const base=part(-.2*w,.2*w,-.045*d,Z,lo)
+  slot(base,0,.225*d,slotW,20)
+  break
+ }
+ case 6:{
+  part(-X,X,-Z,-.16*d,h)
+  part(-X,X,-.16*d,.04*d,lo)
+  const pad=part(-X,X,.04*d,Z,h-2*rise)
+  for(let side of [-1,1])hole(pad,side*.25*w,.27*d,r,holeH,'cone')
+  break
+ }
+ case 7:{
+  part(-X,w*.08,-Z,0,h,lo)
+  part(-X,w*.08,0,Z,lo,h-2*rise)
+  const web=part(w*.08,X,-Z,Z,5)
+  for(let side of [-1,1])through(web,w*.29,side*.24*d,Math.min(11,r))
+  break
+ }}
+ let sum=0
+ for(const a of blocks){
+  sum+=a.disk?PI*(a.disk**2*a.outer+a.rim**2*(a.top-a.outer)):(a.x1-a.x0)*(a.z1-a.z0)*(a.top+a.end)/2
+  for(const c of a.cuts)sum-=(c.kind==='slot'?c.sx*c.sz:PI*c.r**2*(c.kind==='cone'?1/3:1))*c.depth
+ }
+ Object.assign(p,{kind:bNames[index],variant:index,bKey:key,blocks,volume:sum})
+ return p
+}
+function compoundHeight(p,x,z){
+ for(const a of p.blocks){
+  if(x<a.x0||x>a.x1||z<a.z0||z>a.z1)continue
+  let y=a.top+(a.end-a.top)*(x-a.x0)/(a.x1-a.x0)
+  if(a.disk){
+   const r2=x*x+z*z
+   if(r2>a.disk*a.disk)return 0
+   if(r2>a.rim*a.rim)return a.outer
+  }
+  for(const cut of a.cuts){
+   const dx=x-cut.x,dz=z-cut.z
+   if(cut.kind==='slot'){
+    if(2*abs(dx)<cut.sx&&2*abs(dz)<cut.sz)return y-cut.depth
+   }else if(dx*dx+dz*dz<cut.r**2){
+    return y-cut.depth*(cut.kind==='cone'?1-hypot(dx,dz)/cut.r:1)
+   }
+  }
+  return y
+ }
+ return 0
+}
+
+function targets(seed=1,bKey=seed){
  const r=random(seed),pick=(a,b)=>a+floor(r()*(b-a+1))
  const make=(i,kind,w,d,h)=>({i,group:letter(i),station:(i-1)*SPACING,kind,w,d,h,weight:WT[i]})
  let a
@@ -36,17 +133,18 @@ function targets(seed=1){
  }}
  const b=make(1,'台阶槽孔组合体',pick(92,108),pick(68,84),pick(60,76))
  Object.assign(b,{rise:pick(10,17),slotW:pick(18,22),slotD:pick(37,50),slotH:pick(3,5),r:pick(9,13),holeH:pick(3,5)})
- // Left third is raised; groove and blind hole are cut into the lower portion.
- b.volume=b.w*b.d*(b.h-b.rise*2/3)-b.slotW*b.slotD*b.slotH-PI*b.r*b.r*b.holeH
+ compound(b,seed)
  const c=make(2,'自由曲面体',pick(88,110),pick(78,96),pick(58,70))
  Object.assign(c,{wave:pick(15,21),wave2:pick(7,10),phase:2*PI*r()})
  c.volume=c.w*c.d*c.h // both periodic terms integrate to zero
- return [a,b,c]
+ const custom=Number.isInteger(bKey)&&bKey>=1&&bKey<=9999&&bKey!==seed
+ return [a,custom?targets(bKey)[1]:b,c]
 }
 // Local origin is the footprint centre. The result is a height above the sample bed.
 function height(p,x,z){
  const {w,d,h}=p,xx=abs(x)*2/w,zz=2*z/d
  if(xx>1||abs(zz)>1)return 0
+ if(p.blocks)return compoundHeight(p,x,z)
  switch(p.kind){
  case '圆柱':return xx*xx+zz*zz<=1?h:0
  case '六棱柱':return xx+.5*abs(zz)<=1?h:0
@@ -54,11 +152,6 @@ function height(p,x,z){
  case '四棱锥':return h*(1-max(xx,abs(zz)))
  case '三棱锥':return h*max(0,1-max(-zz,2*xx+zz))
  case '球冠体':return xx*xx+zz*zz>1?0:max(0,h-p.radius+sqrt(max(0,p.radius*p.radius-x*x-z*z)))
- case '台阶槽孔组合体':
-   if(x< -w/6)return h
-   if(2*abs(x)<p.slotW&&2*abs(z)<p.slotD)return h-p.rise-p.slotH
-   if((x-w/3)**2+z*z<p.r**2)return h-p.rise-p.holeH
-   return h-p.rise
  case '自由曲面体':return h+p.wave*sin(2*PI*x/w)*cos(PI*z/d)+p.wave2*cos(2*PI*z/d+p.phase)
  default:return h
  }
@@ -66,7 +159,7 @@ function height(p,x,z){
 const gray=n=>n^(n>>1)
 function ungray(g){g^=g>>1;g^=g>>2;g^=g>>4;return g}
 // Ideal Gray code + noisy 4-step phase demodulation. A coarse estimate based
-// on the rectified camera pair resolves wrap at each period boundary.
+// on an idealized coarse phase reference resolves wrap at each period boundary.
 function decode(pixel,rng,coarse=pixel){
  const period=floor(pixel/PERIOD), g=gray(period)
  const phase=2*PI*(pixel/PERIOD-period)
@@ -78,9 +171,21 @@ function decode(pixel,rng,coarse=pixel){
  if(frac>.99&&rough<.1)frac-=1
  return PERIOD*(ungray(g)+frac)
 }
-// The projector is rolled 90 degrees. Its long u axis follows +Z and the
-// short v axis follows -X. Both rectified camera rays use world Z.
-function triHeight(u,q,side){return HIGH-side*BASE/((u-640)/FOCAL-q)}
+// Edge-offset hypothesis. A positive local t follows the displaced short side.
+// The projector is leaned toward -X. Coordinates refer to a level sample bed.
+const ALPHA=Math.atan(720/FOCAL)/2,C=Math.cos(ALPHA),S=Math.sin(ALPHA),TAN=Math.tan(ALPHA)
+function project(t,z,d){
+ const den=d*C-t*S
+ return [640+FOCAL*z/den,720-FOCAL*(t*C+d*S)/den]
+}
+function cameraVisible(t,z,h){
+ const c=Math.cos(PI/10),s=Math.sin(PI/10),rd=370-h,rz=BASE-z,den=c*rd+s*rz
+ return abs(t/den)<=.0022*2592/16&&abs((rz*c-rd*s)/den)<=.0022*1944/16
+}
+function triHeight(u,v,q){
+ const w=(u-640)/(FOCAL*C+(720-v)*S)
+ return HIGH-(BASE+20*q)/(w-q)
+}
 function measure(p,seed,observation=0){
  const r=random(seed*131071+p.i*809+observation*107+43),a=STEP
  // A uniform raster with sub-cell registration uncertainty and an imperfect
@@ -92,18 +197,15 @@ function measure(p,seed,observation=0){
  for(let j=-120;j<120;j++)for(let i=-120;i<120;i++){
   const x=(i+.5)*a+x0,z=(j+.5)*a+z0,y=height(p,x,z)
   if(y<=0)continue
-  const range=HIGH-y,u=640+FOCAL*z/range
+  const range=HIGH-y
   let hits=0,heights=0
   for(let k=0;k<2;k++){
-   const dx=x-SHIFTS[k],v=360-FOCAL*dx/range
-   if(u<0||u>=1280||v<0||v>=720)continue
-   const q1=(z-BASE)/range+(r()-.5)*.00008,q2=(z+BASE)/range+(r()-.5)*.00008
-   const roughU=640+FOCAL*(q1+q2)/2,roughV=360-FOCAL*(dx/range+(r()-.5)*.00008)
-   const uu=decode(u,r,roughU),vv=decode(v,r,roughV)
-   if(abs(vv-roughV)>.2)continue
-   const y1=triHeight(uu,q1,1),y2=triHeight(uu,q2,-1)
-   if(abs(y1-y2)>.4)continue
-   heights+=(y1+y2)/2;hits++;perPosition[k]++
+   const dx=x-SHIFTS[k],[u,v]=project(dx,z,range)
+   if(u<0||u>=1280||v<0||v>=720||!cameraVisible(dx,z,y))continue
+   const q=(z-BASE)/(range+20)+(r()-.5)*.00008
+   // A clean coarse code is simulated here. Real scans must reject inconsistent wraps.
+   const uu=decode(u,r,u),vv=decode(v,r,v)
+   heights+=triHeight(uu,vv,q);hits++;perPosition[k]++
   }
   // A station cell contributes one area only, even when both views see it.
   if(!hits){unseen++;continue}
@@ -127,8 +229,8 @@ function clock(t){
  return [floor(whole/60),whole%60].map(v=>String(v).padStart(2,'0')).join(':')
 }
 class Match{
- constructor(seed=1,mode='regular',pilot='auto'){
-  this.seed=seed;this.mode=mode;this.pilot=pilot;this.samples=targets(seed)
+ constructor(seed=1,mode='regular',pilot='auto',bKey=seed){
+  this.seed=seed;this.mode=mode;this.pilot=pilot;this.samples=targets(seed,bKey)
   this.n=mode==='repeat'?3:1;this.index=0;this.x=this.samples[0].station-OFFSET;this.time=0
   this.finished=false;this.result=null;this.active=false;this.pending=0
   this.readings=[null,null,null];this.passes=[0,0,0];this.events=[]
@@ -148,7 +250,7 @@ class Match{
   const t=this.pairTime
   if(t<0)return this.cycle?'回左与消振':'定位与消振'
   if(this.moving)return '右移与消振'
-  if(t>=PROCESS)return t<PROCESS+RECON?'双目重建':'融合积分'
+  if(t>=PROCESS)return t<PROCESS+RECON?'单目三角化':'融合积分'
   const f=this.frame
   return (this.shot?'右位':'左位')+(f<2?'黑白参考':f<28?'格雷码':'四步相移')
  }
@@ -196,7 +298,7 @@ class Match{
     else this.x=t<CAPTURE?lo:t<RIGHT?tweenX(lo,hi,(t-CAPTURE)/MOVE):hi
     if(this.age>=end-1e-9){
      this.age=end
-     const pass=measure(p,this.seed,this.passes[i]++)
+     const pass=measure(p,p.bKey||this.seed,this.passes[i]++)
      this.buffer.push(pass.volume)
      if(this.buffer.length===this.n){
       const volume=rounded(median(this.buffer),1)
@@ -216,6 +318,6 @@ class Match{
   }
  }
 }
-globalThis.TJLab={Match,targets,height,measure,score,compare,clock,triHeight,decode,gray,ungray,stationTime,
- optics:Object.freeze({f:FOCAL,offset:OFFSET,spacing:SPACING,high:HIGH,baseline:BASE})}
+globalThis.TJLab={Match,targets,bNames,height,measure,score,compare,clock,project,cameraVisible,triHeight,decode,gray,ungray,stationTime,
+ optics:Object.freeze({f:FOCAL,offset:OFFSET,spacing:SPACING,high:HIGH,baseline:BASE,alpha:ALPHA,tan:TAN,c:C,s:S})}
 })()

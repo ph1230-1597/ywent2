@@ -1,6 +1,6 @@
 'use strict'
 // Match controls deliberately share the original viewer's camera, scene loop and shell.
-let field,match,run=false,pilot='auto',mode='regular',speed=4,seed=1,view='angle',paths=true
+let field,match,run=false,pilot='auto',mode='regular',speed=4,seed=1,bSeed=1,view='angle',paths=true
 const keys=new Set()
 let tjRig,tjBeam,tjLCD,tjModels=[],tjTipTimer,tjTick='',tjLog='',tjResults=false
 const tjPattern={frame:{value:-1},phase:{value:-1},scanX:{value:0},station:{value:0}}
@@ -16,7 +16,7 @@ function makeSpecimen(p,animate=false){
    'tjPos=(modelMatrix*vec4(transformed,1.)).xyz;\n#include <project_vertex>')
   shader.fragmentShader='varying vec3 tjPos;\nuniform float tjFrame, tjPhase, tjScanX, tjStation;\n'+shader.fragmentShader.replace('#include <color_fragment>',
    '#include <color_fragment>\n'+
-   'vec2 tjUV=vec2(640.,360.)+'+TJLab.optics.f+'.*vec2(tjPos.z,tjScanX-tjPos.x)/(366.-tjPos.y);\n'+
+   'float tx=tjPos.x-tjScanX,td=366.-tjPos.y; float tc='+TJLab.optics.c+',ts='+TJLab.optics.s+'; vec2 tjUV=vec2(640.,720.)+1536.*vec2(tjPos.z,-(tx*tc+td*ts))/(td*tc-tx*ts);\n'+
    'if(tjFrame>=0. && all(greaterThanEqual(tjUV,vec2(0.))) && all(lessThan(tjUV,vec2(1280.,720.)))) {\n'+
     'float bright=tjFrame;\n'+
     'if(tjFrame>=28.) {\n'+
@@ -45,22 +45,55 @@ function makeSpecimen(p,animate=false){
   geo.computeVertexNormals()
   return mesh(geo)
  }
- if(p.kind==='台阶槽孔组合体'){
-  const low=h-p.rise,b=low-6
-  box(0,b/2,0,w,b,d)
-  box(-w/3,(b+h)/2,0,w/3,h-b,d)
+ if(p.blocks){
+  // The footprint and each cut are shared with the analytic height field.
+  // Top profiles are in X,-Z so that the projected features and mesh agree.
   const rectangle=(path,x1,z1,x2,z2)=>{
-   path.moveTo(x1,z1);path.lineTo(x2,z1);path.lineTo(x2,z2);path.lineTo(x1,z2);path.closePath()
+   path.moveTo(x1,-z2);path.lineTo(x2,-z2);path.lineTo(x2,-z1);path.lineTo(x1,-z1);path.closePath()
    return path
   }
-  const out=rectangle(new T.Shape(),-w/6,-d/2,w/2,d/2)
-  const round=new T.Path()
-  round.absarc(w/3,0,p.r,0,Math.PI*2,true)
-  out.holes.push(rectangle(new T.Path(),-p.slotW/2,-p.slotD/2,p.slotW/2,p.slotD/2),round)
-  mesh(new T.ExtrudeGeometry(out,{depth:6,steps:1,bevelEnabled:false,curveSegments:48}),b).rotation.x=-Math.PI/2
-  mesh(new T.PlaneGeometry(p.slotW,p.slotD),low-p.slotH).rotation.x=-Math.PI/2
-  let floor=mesh(new T.CircleGeometry(p.r,96),low-p.holeH)
-  floor.position.x=w/3;floor.rotation.x=-Math.PI/2
+  const place=(geo,x,y,z)=>{
+   let a=mesh(geo,y);a.rotation.x=-Math.PI/2;a.position.set(x,y,z);return a
+  }
+  const raised=(shape,base,depth)=>{
+   const a=place(new T.ExtrudeGeometry(shape,{depth,steps:1,bevelEnabled:false,curveSegments:48}),0,base,0)
+   return a
+  }
+  for(const cell of p.blocks){
+   const {x0,x1,z0,z1,top,end,cuts}=cell
+   let shape,base=0
+   if(cell.disk){
+    mesh(new T.CylinderGeometry(cell.disk,cell.disk,cell.outer,96),cell.outer/2)
+    base=cell.outer;shape=new T.Shape();shape.absarc(0,0,cell.rim,0,2*Math.PI,false)
+   }else{
+    shape=rectangle(new T.Shape(),x0,z0,x1,z1)
+    if(cuts.length){
+     base=top-Math.max(...cuts.map(h=>h.depth))
+     if(base>0)box((x0+x1)/2,base/2,(z0+z1)/2,x1-x0,base,z1-z0)
+    }
+   }
+   for(const hole of cuts){
+    const {x,z,sx,sz,r,depth,kind}=hole
+    if(kind==='slot'){
+     shape.holes.push(rectangle(new T.Path(),x-sx/2,z-sz/2,x+sx/2,z+sz/2))
+     place(new T.PlaneGeometry(sx,sz),x,top-depth,z)
+    }else{
+     const circle=new T.Path()
+     circle.absarc(x,-z,r,0,Math.PI*2,true);shape.holes.push(circle)
+     if(kind==='cone'){
+      const floor=mesh(new T.CylinderGeometry(r,0,depth,96,1,true))
+      floor.position.set(x,top-depth/2,z)
+     }else if(kind!=='through')place(new T.CircleGeometry(r,96),x,top-depth,z)
+    }
+   }
+   const body=raised(shape,base,top-base)
+   if(end!==top){
+    const geo=body.geometry,pt=geo.attributes.position
+    for(let i=0;i<pt.count;i++)if(pt.getZ(i)>0)pt.setZ(i,top+(end-top)*(pt.getX(i)-x0)/(x1-x0))
+    pt.needsUpdate=true;geo.computeVertexNormals()
+   }
+  }
+
  }else if(p.kind==='自由曲面体'){
   const n=64,v=[],idx=[],walls=[]
   function pt(i,j){
@@ -104,8 +137,8 @@ function makeSpecimen(p,animate=false){
 }
 function tjOptics(){
  const g=new T.Group()
- const {f,high}=TJLab.optics,dx=360*high/f,dz=640*high/f
- const corners=[[-dx,16.4,-dz],[dx,16.4,-dz],[dx,16.4,dz],[-dx,16.4,dz]]
+ const o=TJLab.optics,dx=o.high*o.tan,za=(o.high*o.c+dx*o.s)/2.4,zb=(o.high*o.c-dx*o.s)/2.4
+ const corners=[[-dx,16.4,-za],[dx,16.4,-zb],[dx,16.4,zb],[-dx,16.4,za]]
  const edge=(vertices,color,opacity)=>{
   const geo=new T.BufferGeometry().setFromPoints(vertices.map(p=>V(...p)))
   g.add(new T.Line(geo,new T.LineBasicMaterial({color,transparent:true,opacity,depthWrite:false})))
@@ -118,8 +151,8 @@ function tjOptics(){
  const lens=[0,366,0]
  corners.forEach((p,i)=>{edge([lens,p],0x00a8a0,.77);face([lens,p,corners[(i+1)%4]],0x14d8c1,.073)})
  edge([...corners,corners[0]],0x00dbc0,.94)
- for(const s of [-1,1]){
-  const cam=[0,366,s*94]
+ {
+  const cam=[0,386,90]
   edge([[-65,16.5,0],cam,[65,16.5,0]],0x1688de,.75)
   face([[-65,16.5,0],cam,[65,16.5,0]],0x299bd2,.10)
  }
@@ -130,7 +163,7 @@ function arenaInit(){
  tjRig=R.robot(false);field.add(tjRig.root)
  tjRig.root.traverse(o=>{
   const m=o.material?.map
-  if(m?.isCanvasTexture&&m.image.width===800&&m.image.height===480)tjLCD=m
+  if(m?.isCanvasTexture&&m.image.width===128&&m.image.height===64)tjLCD=m
  })
  const table=R.paint(1200,800,(c,W,H)=>{
   c.fillStyle='#dbe3e8';c.fillRect(0,0,W,H)
@@ -147,11 +180,17 @@ function arenaInit(){
  resetGame()
 }
 function raceSize(){
- const fixed=view!=='angle'
+ const fixed=view!=='angle'&&view!=='sample'
  orbit.enabled=!fixed;orbit.autoRotate=false;orbit.minDistance=120;orbit.maxDistance=5200;orbit.maxPolarAngle=Math.PI*.492
  camera.near=20;camera.far=8500;camera.fov=view==='cam'?41:35
  camera.updateProjectionMatrix()
- if(!fixed){
+ if(view==='sample'){
+  const f=Math.tan(Math.PI*camera.fov/360)
+  const r=Math.max(315,94/(camera.aspect*f),85/(clamp(1-210/h,.4,.8)*f))
+  orbit.target.set(0,16+match.samples[1].h*.48,0)
+  camera.position.copy(V(.52,1.18,1).normalize().multiplyScalar(r).add(orbit.target))
+  orbit.update()
+ }else if(!fixed){
   const f=Math.tan(Math.PI*camera.fov/360),available=clamp(1-(h<570?152:210)/h,.49,.82)
   const r=Math.max(352/(f*available),357/(camera.aspect*f)+190)
   orbit.target.set(0,246+(h<570?35:22),0)
@@ -174,13 +213,19 @@ function tjFixedView(){
   // occlude the sample. Vary the azimuth continuously while the carriage moves.
   camera.position.copy(V(.11-.003*x,.91,1).normalize().multiplyScalar(r).add(p));camera.lookAt(p)
  }else if(view==='cam'){
-  camera.position.set(x,366,94);camera.lookAt(x,76,0)
+  camera.position.set(x,386,90);camera.lookAt(x,109,0)
  }
 }
 function resetGame(random=false){
  run=false;keys.clear();clearTimeout(tjTipTimer)
- if(random)seed=1+((seed+Math.floor(Math.random()*9998))%9999)
- match=new TJLab.Match(seed,mode,pilot)
+ if(random){
+  const old=match.samples[1].variant
+  let next=1+Math.floor(Math.random()*9999)
+  while((next-1)%TJLab.bNames.length===old||next%7===seed%7)next=next%9999+1
+  seed=bSeed=next
+ }
+ match=new TJLab.Match(seed,mode,pilot,bSeed)
+ $('#bForm').value=String(match.samples[1].variant)
  for(const old of tjModels){
   field.remove(old)
   const materials=new Set()
@@ -199,6 +244,7 @@ function resetGame(random=false){
 }
 function tjStart(i){
  if(pilot!=='manual'||!match.trigger(i))return
+ if(view==='sample')$('[data-v="angle"]').click()
  run=true;syncMatch();dirty=true
 }
 function tjFinalize(){
@@ -207,15 +253,9 @@ function tjFinalize(){
 function tjUpdateLCD(m){
  if(!tjLCD)return
  const c=tjLCD.image.getContext('2d')
- c.textBaseline='alphabetic';c.textAlign='left'
- for(let i=0;i<3;i++){
-  const value=m.readings[i],current=m.active&&i===m.index
-  c.fillStyle='#0f2436';c.fillRect(145,150+99*i,641,80)
-  c.font='bold 38px Consolas';c.fillStyle='#ffffff'
-  c.fillText(value?value.volume.toFixed(1):'— — — . —',161,202+99*i)
-  c.font='bold 25px Arial';c.fillStyle=current?'#f8d678':'#5cc7b6'
-  c.fillText(current?'SCAN':value?'DONE':'READY',645,198+99*i)
- }
+ c.fillStyle='#08121b';c.fillRect(0,0,128,64)
+ c.fillStyle='#80f9ef';c.font='bold 12px monospace';c.fillText('VOLUME     mm3',3,12)
+ for(let i=0;i<3;i++)c.fillText('ABC'[i]+'  '+(m.readings[i]?m.readings[i].volume.toFixed(1):m.active&&i===m.index?'SCAN':'---.-'),4,28+i*15)
  tjLCD.needsUpdate=true
 }
 function syncMatch(){
@@ -225,13 +265,17 @@ function syncMatch(){
  $('#time').textContent=TJLab.clock(m.result?Math.round(m.time):Math.ceil(m.remaining-1e-8))
  let caption=run?'暂停':m.finished?'再测一轮':m.time?'继续测量':'开始测量'
  if($('#run').textContent!==caption)$('#run').innerHTML=icon(run?'Pause':'Play')+caption
- $('#seed').textContent='抽件 #'+seed
+ $('#seed').textContent=sampleCode()
  $('#scanPhase').textContent=(m.active?p.group+' · ':'')+m.phase
  $('#scanProgress').value=m.progress
  const status=m.active?(m.frameNo>0?m.frameNo+'/72 帧　':'')+(m.cycle+1)+'/'+m.n+' 次':m.pending?Math.ceil(m.pending)+' s':m.result?'P = '+m.result.P.toFixed(2):m.complete+'/3 件'
  $('#scanN').textContent=(pilot==='manual'&&!m.finished&&innerWidth<=800?'剩余 '+$('#time').textContent+'　':'')+status
  const instruction=m.finished?(m.result?'已锁定三件体积，点「查看评分明细」核对误差。':'时间到，本轮未提交。可重测同一组样件。'):pilot==='auto'?'按 A、B、C 自动扫描后一次提交。每站左右各投 36 帧，融合后算一次。'+(m.n===3?'取三次体积的中位数。':''):'点「测量」或「复测」即执行整组左右扫描。三件完成后提交。等待触发也计时。'
  $('#pilotHint').textContent=instruction
+ const locked=!m.finished&&(run||m.active||m.time>0)
+ $('#bForm').disabled=$('#bNext').disabled=locked
+ $('#bNote').textContent=locked?'本轮样件已锁定，同组重测后可换件。':'仅换 B 件，保留 A、C。'+(m.finished?'换件后清空成绩。':'可拖动近看模型。')
+ $('#bLook').textContent=view==='sample'?'返回全景':'近看 B 件'
  $$('#telemetry .tele').forEach((row,i)=>{
   const a=m.readings[i],btn=row.querySelector('button')
   const current=m.active&&m.index===i
@@ -268,7 +312,9 @@ function updateRace(dt){
  const stamp=Math.floor(match.time*8)
  if(stamp!==tjTick){tjTick=stamp;syncMatch()}
  tjRig.setX(match.x);tjBeam.position.x=match.x
- tjBeam.visible=paths&&view!=='cam'&&view!=='top'&&(!match.active||match.frame>=0)
+ tjRig.root.visible=view!=='sample'
+ tjModels.forEach((g,i)=>g.visible=i===1||view!=='sample')
+ tjBeam.visible=paths&&view!=='sample'&&view!=='cam'&&view!=='top'&&(!match.active||match.frame>=0)
  tjPattern.scanX.value=match.x
  tjPattern.station.value=match.samples[match.index].station
  tjPattern.frame.value=paths?match.frame:-1
@@ -277,7 +323,7 @@ function updateRace(dt){
 }
 function hitDisc(e){
  let b=can.getBoundingClientRect();ray.setFromCamera({x:2*(e.clientX-b.left)/w-1,y:1-2*(e.clientY-b.top)/h},camera)
- let obj=ray.intersectObjects(tjModels,true)[0]?.object,tip=$('#puckTip')
+ let obj=ray.intersectObjects(tjModels.filter(g=>g.visible),true)[0]?.object,tip=$('#puckTip')
  if(!obj){tip.hidden=true;return}
  while(obj&&!obj.userData.sample)obj=obj.parent
  if(!obj)return
@@ -286,6 +332,7 @@ function hitDisc(e){
  tip.hidden=false;clearTimeout(tjTipTimer);tjTipTimer=setTimeout(()=>tip.hidden=true,2600)
 }
 function toggleRun(){
+ if(!run&&view==='sample')$('[data-v="angle"]').click()
  if(match.finished)resetGame()
  if(!run&&(!match.time||pilot==='auto'))match.next()
  run=!run;syncMatch();dirty=true
@@ -295,29 +342,43 @@ function tjDetails(){
  if(!q)return
  let list=m.samples.map((p,i)=>'<tr><td>'+p.group+'</td><td>'+p.volume.toFixed(1)+'</td><td>'+q.values[i].toFixed(1)+'</td><td>'+(q.errors[i]*100).toFixed(3)+'%</td></tr>').join('')
  let repeats=m.samples.map((p,i)=>p.group+'　'+m.readings[i].values.map(x=>x.toFixed(1)).join(' / ')).join('<br>')
- dialog('<h2>模拟评分明细</h2><p>抽件 #'+seed+'　计时 '+TJLab.clock(Math.round(m.time))+'　P = '+q.P.toFixed(2)+'</p>'+
+ dialog('<h2>模拟评分明细</h2><p>'+sampleCode()+'　计时 '+TJLab.clock(Math.round(m.time))+'　P = '+q.P.toFixed(2)+'</p>'+
   '<table class="scoreTable"><thead><tr><th>类别</th><th>几何值</th><th>提交值</th><th>相对误差</th></tr></thead><tbody>'+list+'</tbody></table>'+
   '<p>体积单位为 mm³。几何值按解析式计算，表内仅显示一位小数。正式比赛以现场排水法测得的标准体积为准。</p>'+
   '<h3>评分计算</h3><p>各类相对误差乘权重后依次为 '+q.terms.map(v=>v.toFixed(6)).join('、')+'。未舍入总分约为 '+q.raw.toFixed(6)+'，按两位小数记作 '+q.P.toFixed(2)+'。'+(q.P===0?'舍入为零仍可能存在偏差。':'')+'</p>'+
   (m.n===3?'<h3>三次测量记录（mm³）</h3><p>'+repeats+'<br>每件取中位数作为提交值。</p>':'')+
-  '<p>每次先左后右，各 36 帧。每台相机合计 '+(216*m.n)+' 帧'+(m.passes.reduce((n,p)=>n+p,0)>3*m.n?'（仅计最后保留的各组）':'')+'。重叠区的有效高度取均值后只积分一次。数据来自理想几何和合成观测。</p>')
+  '<p>每次先左后右，各 36 帧。单台相机合计 '+(216*m.n)+' 帧'+(m.passes.reduce((n,p)=>n+p,0)>3*m.n?'（仅计最后保留的各组）':'')+'。重叠区的有效高度取均值后只积分一次。数据来自理想几何和合成观测。</p>')
 }
 function raceRules(){
  return '<h2>规则与仿真边界</h2>'+
  '<h3>怎样练习</h3><p>自动连测依次完成 A、B、C 三件并提交。分步触发可以选工位、复测和提交，算法自动算出体积。开始后等待也占总时间。切换单次或三次方案会重开本轮，重测同组保留样件，随机抽件更换三件。空格可暂停或继续。</p>'+
- '<p>点样件查看状态。全景可旋转、缩放和平移，俯视隐藏上部机架，跟随追踪当前工位，相机模拟前侧视野。光路按钮控制示意光束、格雷码、相移条纹和融合网格。</p>'+
+ '<p>B 类可单独更换 8 种练习外形，尺寸随抽件编号变化。按「近看 B 件」旋转检查孔、槽和斜面，按「返回全景」回到整机。每种均按实体体积积分，通孔位于 4 或 5 mm 厚的薄边。练习形状不代表现场题库。点样件查看状态。全景可旋转、缩放和平移，俯视隐藏上部机架，跟随追踪当前工位，相机模拟前侧视野。光路按钮控制示意光束、格雷码、相移条纹和融合网格。</p>'+
  '<h3>正式规则</h3><p>布设限时 10 分钟，另用 10 分钟自动测完三件，只交一次结果，无单件固定时限。体积精确到 0.1 mm³，扣除孔槽空缺。禁止触碰或调整目标、人工描边、手读尺寸与改数。设备离线运行，测量端非接触，不能直接使用商用成套测量设备或深度数据作为测量核心。</p>'+
  '<p>以现场排水体积 V 为基准，各件误差为 |v − V| / V。按 A、B、C 的权重 0.2、0.3、0.5 相加得到 P，保留两位小数，越小越好。P ≥ 1 为失真或失效。同分先比较 C，再 B、A 各分项。</p>'+
- '<h3>左右各投一组</h3><p>工位中心在 −135、0、+135 mm。按 M2 WH 投射比 1.2 建模，画面旋转 90°，长边沿 Z，短边沿横移方向。每站先在中心左侧 15 mm 投 36 帧，再到右侧 15 mm 投 36 帧。每组有黑白参考 2 帧、两轴正反格雷码 26 帧、两轴四步相移 8 帧。</p>'+
- '<p>首次定位消振 5 秒，左右采集各 19 秒，站内移动每次 3 秒，双目重建 10 秒，融合积分 6 秒。三次模式每组结束后回左位继续下一组，取三组体积的中位数。自动提交 3 秒。两种模式模拟用时分别为 189 秒和 549 秒。</p>'+
- '<h3>仿真边界</h3><p>假设根据实测偏轴完成机械对中与标定，实机仍需逐位置标定。用解析表面生成理想可见区域和格雷码，以带噪相位和双目射线估高，叠加比例与零点偏差。两位观测统一到 0.5 mm 工位网格，重叠区取有效高度均值，每格只积分一次。未模拟遮挡、反光、失焦、掉帧和裁判判罚，不能据此推断实机精度和耗时。</p>'
+ '<h3>左右各投一组</h3><p>工位中心在 −135、0、+135 mm。按 M2 投射比 1.2 建模，画面旋转 90°，长边沿 Z，短边沿横移方向。每站先在中心左侧 15 mm 投 36 帧，再到右侧 15 mm 投 36 帧。每组有黑白参考 2 帧、两轴正反格雷码 26 帧、两轴四步相移 8 帧。</p>'+
+ '<p>首次定位消振 5 秒，左右采集各 19 秒，站内移动每次 3 秒，单机三角化 10 秒，融合积分 6 秒。三次模式每组结束后回左位继续下一组，取三组体积的中位数。自动提交 3 秒。两种模式模拟用时分别为 189 秒和 549 秒。</p>'+
+ '<h3>仿真边界</h3><p>按 100% 偏轴为一侧落轴、反倾 12.56° 计算，实机仍需逐位置标定。用解析表面生成理想可见区域和格雷码，以带噪相位和单相机射线估高，叠加比例与零点偏差。两位观测统一到 0.5 mm 工位网格，重叠区取有效高度均值，每格只积分一次。未模拟遮挡、反光、失焦、掉帧和裁判判罚，不能据此推断实机精度和耗时。</p>'
 }
+function sampleCode(){return '抽件 #'+seed+(bSeed!==seed?' · B#'+bSeed:'')}
+$('#bForm').innerHTML=TJLab.bNames.map((n,i)=>'<option value="'+i+'">'+(i+1)+' / '+TJLab.bNames.length+'　'+n+'</option>').join('')
+function changeB(n,advance){
+ if($('#bNext').disabled)return
+ const total=TJLab.bNames.length
+ let k=advance?bSeed+1:Math.floor((bSeed-1)/total)*total+n+1
+ if(k>9999)k=n+1
+ bSeed=k
+ resetGame()
+ if(view!=='sample')$('#bLook').click()
+ else raceSize()
+}
+$('#bNext').onclick=()=>changeB((match.samples[1].variant+1)%TJLab.bNames.length,true)
+$('#bForm').onchange=e=>changeB(Number(e.target.value),false)
 $('#run').onclick=toggleRun;$('#restart').onclick=()=>resetGame();$('#shuffle').onclick=()=>resetGame(true)
 $('#rate').onclick=()=>{speed=speed===32?1:speed*2;$('#rate').textContent=speed+'×'}
 $('#track').onclick=()=>{paths=!paths;$('#track').classList.toggle('tinted',paths);$('#track').setAttribute('aria-pressed',String(paths));dirty=true}
 $('#handIn').onclick=()=>{if(match.result)tjDetails();else if(match.submit())tjFinalize()}
 for(const [key,handler] of Object.entries({
- v:a=>{view=a;raceSize()},
+ v:a=>{view=a;$('#puckTip').hidden=true;syncMatch();raceSize()},
  mode:a=>{mode=a;resetGame()},
  pilot:a=>{pilot=a;match.setPilot(a);syncMatch();dirty=true}
 })){
@@ -325,6 +386,7 @@ for(const [key,handler] of Object.entries({
  for(const b of els){
   b.setAttribute('aria-pressed',String(b.classList.contains('active')))
   b.onclick=()=>{
+   if(key==='v'&&b.dataset.v==='sample'&&view==='sample')return $('[data-v="angle"]').click()
    for(const el of els){el.classList.toggle('active',el===b);el.setAttribute('aria-pressed',String(el===b))}
    handler(b.dataset[key])
   }

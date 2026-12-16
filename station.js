@@ -128,71 +128,137 @@ function robot(detail=true,side=-1){
   box(strut,0,426,z,464,20,20,steel,1.2)
   box(strut,0,426,z+10*s,462,5,.2,dark)
   let rail=part('D04',[0,78,s*37])
-  box(rail,0,440,z,400,8,12,bright,.7)
-  box(rail,0,440,z+6*s,400,1,.25,iron)
-  if(detail)for(let x=-187;x<200;x+=25)cyl(rail,x,444,z,2.6,.35,iron,'y',12)
+  // MGN12H: 13 mm assembled above the shim, 25 mm rail pitch.
+  box(rail,0,437.75,z,400,3.5,16,iron,.55)
+  box(rail,0,443.5,z,400,8,12,bright,.55)
+  for(let j of [-1,1]){
+   box(rail,0,444.2,z+6*j,400,1.6,.16,iron)
+   box(rail,0,443.77,z+6.12*j,400,.32,.1,steel)
+  }
+  if(detail)for(let x=-187.5;x<200;x+=25){
+   cyl(rail,x,447.52,z,3,.1,iron,'y',16)
+   cyl(rail,x,447.59,z,2.45,.1,steel,'y',14)
+   cyl(rail,x,447.66,z,1.28,.08,black,'y',6)
+  }
   let shoe=carriage('D04',[0,96,s*37])
-  box(shoe,0,447,z,45,12,27,iron,1.3)
-  box(shoe,0,450,z,34,5,27,steel,1)
-  for(let j of [-1,1])box(shoe,j*21,446,z,5,10,26,red,1)
+  box(shoe,0,450.05,z,32.4,4.9,27,bright,.55)
+  for(let j of [-1,1]){
+   box(shoe,0,444.5,z+9.85*j,32.4,6.5,7.3,steel,.45)
+   box(shoe,0,447.8,z+13.5*j,31,.7,.18,iron)
+   box(shoe,j*18.6,446.7,z,4.8,10.6,26.4,sea,.65)
+   box(shoe,j*21.4,446.7,z,.8,10.4,26.2,red,.3)
+   box(shoe,j*22.25,446.7,z,.9,10.1,25.9,black,.3)
+   for(let k of [-10,10])screw(shoe,22.8*j,446.7,z+k,'x',1.35,j)
+  }
   let gate=part('D05',[s*65,90,-60])
   box(gate,s*192,443,-132,16,14,10,black,1);box(gate,s*192,445,-132,5,11,10,tint)
   box(gate,s*192,435,-133,25,5,15,sea)
   box(gate,s*192,445,-126,5,3,1,mint)
  }
+ // Tilting cradle. The projection centre, not the centre of the enclosure,
+ // is at (0,366,0). External details use the supplier photo as a reference.
  const saddle=carriage('M03',[0,130,0])
+ box(saddle,0,456,-95,124,7,132,aqua,2)
+ // Open cable passage above the rear of the tilted camera.
+ for(let s of [-1,1])box(saddle,s*40,456,116.5,44,7,89,aqua,1.4)
+ for(let [z,d] of [[81,18],[144,34]])box(saddle,0,456,z,36,7,d,aqua,.7)
  for(let s of [-1,1]){
-  box(saddle,0,456,s*103.5,110,7,115,aqua,2)
-  box(saddle,s*50,456,0,9,7,94,aqua,1)
-  box(saddle,s*50,463,0,9,8,291,sea,1)
-  for(let z of [-148,148])for(let x of [-13,13])screw(saddle,x,460,z+s*8,'y',3)
-  for(let z of [-30,30]){
-   box(saddle,s*47,411,z,6,91,12,sea,1.8)
-   for(let y of [385,441])screw(saddle,s*50,y,z,'x',2.9,s)
-  }
+  box(saddle,s*58,456,21.5,8,7,103,aqua,1.7)
+  box(saddle,s*58,463,0,8,8,291,sea,1)
+  for(let z of [-148,148])for(let x of [-10,10])screw(saddle,x,460,z+s*10,'y',3)
+  box(saddle,s*56,430,23,6,49,20,sea,2)
+  cyl(saddle,s*54,411,23,11,7,iron,'x')
+  screw(saddle,s*60,411,23,'x',4,s)
  }
- const proj=carriage('V03',[0,60,0])
- box(proj,0,412,0,88,84,88,white,6)
- box(proj,0,369,0,87.8,6,87.8,iron,2.8)
- box(proj,0,452,0,83,4.5,82,steel,2.1)
+ const proj=carriage('V03',[0,98,22])
+ const tilt=-Math.atan(.46875)/2
+ const pivot=chunk(proj,0,366,0)
+ pivot.rotation.z=tilt
+ const mountM=chunk(pivot,0,0,0)
+ mountM.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(V(0,0,-1),V(1,0,0),V(0,-1,0)))
+ const unit=chunk(mountM,-23,-9,-43)
+ const shellWhite=metal('#f5f4ef',.04,.31),band=metal('#b6b8b8',.1,.76)
+ // A single continuous rounded shell, with a woven band below the seam.
+ const caseG=new T.RoundedBoxGeometry(86,86,86,8,16),cv=caseG.attributes.position
+ const fabric=paint(2048,768,(c,w,h)=>{
+  c.fillStyle='#edece9';c.fillRect(0,0,w,h)
+  c.fillStyle='#a3a9ac';c.fillRect(0,568,w,200)
+  c.fillStyle='#868e96';c.fillRect(0,565,w,2)
+  for(let y=571;y<h;y+=4)for(let x=(y%8);x<w;x+=7){
+   c.fillStyle='#80868a';c.fillRect(x,y,3,1.6)
+   c.fillStyle='#c6cacc';c.fillRect(x+1.5,y+2.1,3.5,1.7)
+  }
+ })
+ for(let i=0;i<cv.count;i++)caseG.attributes.uv.setXY(i,.5+Math.atan2(cv.getX(i),cv.getZ(i))/(2*PI),cv.getY(i)/86+.5)
+ mesh(unit,caseG,new T.MeshStandardMaterial({map:fabric,roughness:.47,metalness:.055}))
+ box(unit,0,-43,0,59,1.3,58,iron,.5)
  for(let s of [-1,1]){
-  for(let i=-5;i<=5;i++)box(proj,s*44,413,3.6*i,.65,51,1.9,dark,.3)
-  for(let j=-9;j<=9;j++)box(proj,j*3.6,392,s*44,1.6,25,.5,iron)
+  if(detail)for(let row=0;row<8;row++)for(let j=-7;j<=7;j++){
+   cyl(unit,s*43.03,-15+row*3.35,j*3.36+(row%2)*1.55,.79,.18,iron,'x',9)
+  }
+  box(unit,s*43.1,-20.2,8,.6,9,28,shellWhite,.32)
+  box(unit,s*43.55,-21,13,.5,3.5,9,black,.23)
+  box(unit,s*43.52,-21,0,.5,4,9,steel,.22)
  }
- label(proj,'M2   /   720p',0,426,44.4,57,12,'z')
- box(proj,0,454.2,0,68,1,25,dark,2)
- label(proj,'D L P    /    M 2',0,455,0,56,13,'y')
- cyl(proj,0,455,28,3.5,.8,mint,'y',28)
- box(proj,28,454.8,-32,16,1,7,black,1)
- for(let [y,r,h,m] of [[366.8,23,2,steel],[366,20,1,dark],[365.6,17,.6,tint],[365.2,11,.7,black]])cyl(proj,0,y,0,r,h,m,'y',48)
- let mask=carriage('V08',[28,-5,0]),illum=carriage('V09',[70,25,15])
- tor(mask,0,366,0,18,1.4,black,'y')
+ function bezel(x,y,z,w,h,r,m){
+  const o=new T.Shape(),l=-w/2,b=-h/2
+  o.moveTo(l+r,b);o.lineTo(-l-r,b);o.quadraticCurveTo(-l,b,-l,b+r);o.lineTo(-l,-b-r);o.quadraticCurveTo(-l,-b,-l-r,-b)
+  o.lineTo(l+r,-b);o.quadraticCurveTo(l,-b,l,-b-r);o.lineTo(l,b+r);o.quadraticCurveTo(l,b,l+r,b)
+  mesh(unit,new T.ExtrudeGeometry(o,{depth:.6,bevelEnabled:false,curveSegments:10}),m,x,y,z)
+ }
+ bezel(7,9,42.87,53,24,11,metal('#2c2d32',.22,.34))
+ bezel(7,9,43.49,51.2,22.1,10,metal('#12151c',.15,.22))
+ label(unit,'DLP',-5,10,44.13,12,3.6,'z','#b2b6bd')
+ label(unit,'TEXAS INSTRUMENTS',-5,6.55,44.14,18,1.4,'z','#878a92')
+ for(let [z,r,m] of [[44.13,10,iron],[44.43,9,black],[44.74,7.5,metal('#142c44',.72,.13)],[44.99,6.35,tint],[45.24,5.53,metal('#05132d',.61,.08)]]){
+  cyl(unit,23,9,z,r,.36,m,'z',56)
+ }
+ tor(unit,23,9,45.47,5.4,.42,metal('#08609b',.3,.1))
+ cyl(unit,20.6,11.3,45.59,1.25,.24,new T.MeshBasicMaterial({color:0x42afb5}),'z',24)
+ cyl(unit,24.4,6,45.6,.63,.18,white,'z',18)
+ box(unit,0,43.14,0,40,.38,23,metal('#e5e4df'),.18)
+ box(unit,-9,7,-43.04,16,6,.8,black,.35)
+ box(unit,11,7,-43.04,14,6,.8,iron,.35)
+ const mask=carriage('V08',[28,-5,0]),illum=carriage('V09',[70,25,15])
  for(let s of [-1,1]){
-  box(illum,s*48,364,0,9,5,60,iron,1.1);box(illum,s*48,361,0,8,1,57,white)
-  for(let j=-3;j<=3;j++)box(illum,s*48,360.6,j*7,6,.5,4,metal('#ffeb95'))
-  const cam=(id,dy,dz)=>{
-   let g=carriage(id,[0,dy,s*dz]),a=chunk(g,0,366,s*94)
-   a.rotation.x=s*Math.atan2(94,290);return a
-  }
-  let body=cam('V04',60,80),lens=cam('V05',-30,84)
-  box(body,0,57,0,39,45,39,iron,3)
-  box(body,0,77,0,40,9,40,aqua,2)
-  box(body,0,36,0,40,6,40,black,1.4)
-  box(body,0,54,19.6,24,14,.4,black);label(body,s>0?'CAM  01':'CAM  02',0,54,20,21,5,'z')
-  for(let j of [-1,1]){
-   box(saddle,j*24,424,s*114,5,58,32,aqua,2)
-   screw(saddle,j*27,424,s*114,'x',4,j)
-   for(let n=-3;n<=3;n++)box(body,j*19.5,57,n*4,.6,22,2,black)
-  }
-  cyl(body,0,32,0,16,2,bright)
-  for(let [y,r,h,m] of [[29,15,6,iron],[22,17,10,rubber],[17,17.2,1.5,gold],[12,16,8,black],[8,17,1.5,aqua],[4,16,6,rubber],[1,13,1,tint],[.5,8,.4,black],[.2,5,.3,tint]]){
-   cyl(lens,0,y,0,r,h,m,'y',40)
-  }
-  if(detail)for(let i=0;i<32;i++)box(lens,17*Math.cos(i*PI/16),22,17*Math.sin(i*PI/16),.7,8,.7,iron)
-  const shade=chunk(mask,0,366,s*94);shade.rotation.x=s*Math.atan2(94,290);tor(shade,0,0,0,14,1.6,black,'y')
-  let usb=carriage('V07',[65,107,s*45])
-  tube(usb,[[12,440,s*111],[31,449,s*96],[57,466,s*78],[54,473,-132]],2.1,rubber)
+  box(illum,s*56,399,-40,9,5,46,iron,1.1)
+  for(let j of [-1,1])box(illum,s*56,396,-40+j*10,6,1,5,metal('#ffeb95'))
+  box(saddle,s*56,427,-40,8,52,9,sea,1)
  }
+ // The 29 mm camera body and 8 mm C-mount rotate around the nominal optical centre.
+ const cam=(id,dy,dz)=>{
+  const g=carriage(id,[0,dy,dz]),a=chunk(g,0,386,90)
+  a.rotation.x=Math.PI/10
+  return a
+ }
+ const body=cam('V04',55,80),lens=cam('V05',-30,90)
+ box(body,0,35,0,29,29,29,steel,1.25)
+ box(body,0,23,0,29.15,5.1,29.15,dark,1)
+ box(body,0,47,0,29.1,5,29.1,iron,1)
+ box(body,0,34,14.6,25,11,.34,white)
+ label(body,'iRAYPLE',0,36,14.85,20,5,'z','#172b43')
+ label(body,'A3504MG100',0,31,14.85,19,3,'z','#163644')
+ for(let j of [-1,1]){
+  box(saddle,j*17,430,103,4,48,22,aqua,1.5);screw(saddle,j*19,420,101,'x',3,j)
+  for(let x of [-11,11])screw(body,x,23,j*14.65,'z',1.38,j)
+ }
+ box(body,-5.8,50,0,14,3,16,bright,1)
+ box(body,-5.8,51,0,12,3,14,black,.8)
+ cyl(body,8,51,0,4.1,5,steel,'y',20)
+ cyl(body,8,53,0,3.5,2,black,'y',20)
+ for(let [y,r,h,m] of [[19.3,12,2.5,bright],[15,14,6.5,iron],[11,15.3,3,black],[6,16,7,rubber],[1.9,16.1,1,gold],[-3.5,16,10,black],[-9,16.3,2,iron],[-13,16.3,7,black],[-17.5,16.1,2,iron],[-18.6,13.5,.55,black],[-19,10,.6,tint],[-19.3,7.8,.4,black]]){
+  cyl(lens,0,y,0,r,h,m,'y',52)
+ }
+ if(detail)for(let i=0;i<44;i++)for(let y of [6,-13])box(lens,16.1*Math.cos(i*PI/22),y,16.1*Math.sin(i*PI/22),.55,5.7,.55,iron)
+ for(let j of [-3,5])cyl(lens,16.8,j,0,1.7,5,steel,'x')
+ const shade=chunk(mask,0,386,90);shade.rotation.x=PI/10;tor(shade,0,-20,0,14,1.2,black,'y')
+ const eth=carriage('V07',[65,107,45]),lead=carriage('V02',[-56,82,28])
+ tube(eth,[[-6,435,106],[-6,446,110],[-34,452,101],[-43,470,75],[-42,469,-131]],2.7,blue)
+ tube(lead,[[8,436,106],[8,444,110],[32,450,100],[41,472,68],[41,473,-128]],1.95,black)
+ cyl(lead,8,438,107,4.6,9,bright,'y',20)
+ box(eth,-6,440,107,12,14,11,blue,1)
+
+
  const motor=part('D01',[-110,15,55]), mount=part('D02',[0,15,80]),belt=part('D03',[0,15,128])
  box(motor,-190,390,137,42,42,39,rubber,3)
  for(let z of [117,156])box(motor,-190,390,z,42,42,6,steel,2)
@@ -217,29 +283,16 @@ function robot(detail=true,side=-1){
   box(drag,-180+i*10,427,-175,9.6,16,20,rubber,1)
   if(detail)cyl(drag,-180+i*10,427,-164.7,3,.6,steel,'z',12)
  }
- tube(vid,[[28,455,-32],[35,470,-58],[38,470,-147],[25,454,-174],[0,430,-174]],3,black)
+ tube(vid,[[16,453,32],[26,472,-32],[38,470,-147],[25,454,-174],[0,430,-174]],3,black)
  const host=part('V01',[-85,40,-122])
- box(host,-117,111,-152,179,183,37,dark,4)
- box(host,-117,111,-133.8,175,179,1.6,iron,3)
- for(let j=0;j<22;j++)box(host,-117,63+4*j,-132.9,125,1.8,.9,rubber)
- for(let j=0;j<4;j++)box(host,-171+j*24,36,-132.8,15,7,1,black)
- box(host,-54,36,-132.8,15,2,1,red)
- label(host,'M720q   /   8 GB',-117,178,-132.1,101,12,'z')
- const screen=part('V02',[-90,48,119])
- box(shell,-117,60,146,149,88,12,sea,5)
- box(screen,-117,60,155,141,84,9,rubber,4)
- const lcd=paint(800,480,(c,w,h)=>{
-  c.fillStyle='#0f2436';c.fillRect(0,0,w,h)
-  c.fillStyle='#46e1ce';c.font='bold 51px Arial';c.fillText('TJ02-A',50,78)
-  c.fillStyle='#e8f3fc';c.font='bold 26px Arial';c.fillText('VOLUME    /    mm³',493,69)
-  c.fillStyle='#274252';c.fillRect(50,115,700,2)
-  for(let i=0;i<3;i++){
-   c.fillStyle='#2e5d69';c.fillRect(50,156+i*99,66,66)
-   c.fillStyle='#7ff6e8';c.font='bold 40px Arial';c.fillText('ABC'[i],68,204+i*99)
-   c.fillStyle='white';c.font='bold 36px Consolas';c.fillText('— — — . —',161,201+i*99);c.fillStyle='#5cc7b6';c.font='bold 25px Arial';c.fillText('READY',646,198+i*99)
-  }
- })
- mesh(screen,new T.PlaneGeometry(126,72),new T.MeshBasicMaterial({map:lcd}),-117,60,159.7)
+ box(host,-115,79,-151,116,116,46,iron,6)
+ box(host,-115,79,-129,113,113,3,dark,3)
+ for(let j=0;j<16;j++)box(host,-115,55+3.6*j,-127.3,88,1.8,.8,rubber)
+ box(host,-115,34,-127.3,104,17,1,black,1)
+ for(let j of [-1,1])box(host,-122+j*12,34,-126.5,16,7,1,blue,1)
+ cyl(host,-75,34,-126,5,1,mint,'z',18)
+ for(let j of [0,1])box(host,-149+j*20,134,-149,16,7,17,rubber,1)
+ label(host,'QN10-SE   /   N100',-115,122,-126.9,74,8,'z')
  box(shell,75,36,150,239,40,61,dark,4)
  box(shell,75,39,180.5,235,26,2,aqua,1)
  label(shell,'T J 0 2   -   A',75,39,181.7,86,11,'z')
@@ -250,7 +303,14 @@ function robot(detail=true,side=-1){
  for(let [x,col,g] of [[108,metal('#1eb777'),start],[68,blue,panel],[30,white,panel]]){
   cyl(g,x,57,148,12,3,bright);cyl(g,x,60,148,10,5,black);cyl(g,x,64,148,9,4,col)
  }
- box(panel,-12,58,148,36,5,23,rubber);label(panel,' X   0.0 ',-12,60.6,148,31,13,'y','#4de0ec')
+ const screen=chunk(panel,-12,66,148);screen.rotation.x=-.6
+ box(screen,0,0,0,34,24,6,rubber,2)
+ const lcd=paint(128,64,c=>{
+   c.fillStyle='#06121b';c.fillRect(0,0,128,64);c.fillStyle='#75fff6';c.font='bold 12px monospace'
+   c.fillText('VOLUME   mm3',2,12)
+   for(let i=0;i<3;i++)c.fillText('ABC'[i]+'  ---.-',3,28+i*15)
+ })
+ mesh(screen,new T.PlaneGeometry(23,12),new T.MeshBasicMaterial({map:lcd}),0,0,3.1)
  box(shell,208,85,0,4,138,240,iron,2)
  let dcdc=part('P02',[103,66,-70]),drv=part('D06',[95,0,-75])
  for(let [g,y,z,col] of [[drv,55,-67,'#6d4088'],[dcdc,112,-67,'#116e62']]){
@@ -283,13 +343,23 @@ function robot(detail=true,side=-1){
    tube(signal,[[-188+i*4,385,121],[-210+i*3,348,134],[-210+i*3,84,133],[-200+i*3,30,122],[-69,26+i*3,121],[35,30,125]],1.7,[red,rubber,blue][i])
   }
   for(let y of [100,200,300,356])box(trim,-214,y,140,23,6,21,rubber,1)
-  tube(data,[[229,131,43],[222,151,28],[187,116,-86],[123,81,-124],[-54,49,-115],[-99,35,-132]],2.6,black)
+  tube(data,[[229,131,43],[222,151,28],[187,116,-86],[123,81,-124],[-54,49,-115],[-110,34,-126]],2.6,black)
  }else{
   box(loom,95,28,-145,153,8,8,black);box(signal,200,40,120,60,6,6,rubber);box(data,49,30,-108,304,5,5,rubber)
  }
  globalThis.addElectronics(T,root,part,detail)
  for(let g of parts){
   g.userData.base=g.position.clone();pack(g)
+  if(detail&&g.name==='V03'){
+   unit.updateWorldMatrix(true,false)
+   const upright=unit.matrixWorld.clone().invert()
+   const center=V(0,0,0).applyMatrix4(unit.matrixWorld)
+   upright.premultiply(new T.Matrix4().makeTranslation(center.x,center.y,center.z))
+   const turn=new T.Group()
+   for(const child of [...g.children])turn.add(child)
+   g.add(turn);turn.matrixAutoUpdate=false
+   g.userData.inspect=active=>{if(active)turn.matrix.copy(upright);else turn.matrix.identity();turn.matrixWorldNeedsUpdate=true;g.updateMatrixWorld(true)}
+  }
   g.traverse(o=>{if(o.isMesh){o.castShadow=detail&&!o.material.transparent;o.receiveShadow=true;o.userData.owner=g}})
  }
  if(!detail){
