@@ -4,7 +4,13 @@
 (()=>{
 'use strict'
 const {PI,abs,max,min,sqrt,sin,cos,floor,hypot,atan2}=Math
-const WT=[.2,.3,.5], FOCAL=1280*.8, PERIOD=16, HIGH=350, BASE=94, STEP=.5
+const WT=[.2,.3,.5], FOCAL=1280*1.2, PERIOD=16, HIGH=350, BASE=94, STEP=.5
+const SPACING=135, OFFSET=15, SHIFTS=[-OFFSET,OFFSET]
+// One observation comprises both projector positions. Timings are assumptions.
+const POSITION=5, CAPTURE=19, MOVE=3, RECON=10, INTEGRATE=6
+const RIGHT=CAPTURE+MOVE, PROCESS=RIGHT+CAPTURE, PAIR=PROCESS+RECON+INTEGRATE
+const stationTime=n=>POSITION+PAIR*n+MOVE*(n-1)
+const tweenX=(a,b,f)=>a+(b-a)*f*f*(3-2*f)
 const letter=i=>'ABC'[i]
 function random(seed){
  let n=seed>>>0
@@ -12,7 +18,7 @@ function random(seed){
 }
 function targets(seed=1){
  const r=random(seed),pick=(a,b)=>a+floor(r()*(b-a+1))
- const make=(i,kind,w,d,h)=>({i,group:letter(i),station:(i-1)*150,kind,w,d,h,weight:WT[i]})
+ const make=(i,kind,w,d,h)=>({i,group:letter(i),station:(i-1)*SPACING,kind,w,d,h,weight:WT[i]})
  let a
  // All dimensions 50…120, analytic volumes 50,000…800,000 mm³.
  const s=pick(80,98),h=pick(66,97),u=pick(75,97)
@@ -72,29 +78,39 @@ function decode(pixel,rng,coarse=pixel){
  if(frac>.99&&rough<.1)frac-=1
  return PERIOD*(ungray(g)+frac)
 }
-// Rectified pinhole rays. q is the vertical image coordinate divided by f_cam,
-// v is the corresponding projector row in pixels, side is ±1.
-function triHeight(v,q,side){return HIGH-side*BASE/((v-360)/FOCAL-q)}
+// The projector is rolled 90 degrees. Its long u axis follows +Z and the
+// short v axis follows -X. Both rectified camera rays use world Z.
+function triHeight(u,q,side){return HIGH-side*BASE/((u-640)/FOCAL-q)}
 function measure(p,seed,observation=0){
  const r=random(seed*131071+p.i*809+observation*107+43),a=STEP
  // A uniform raster with sub-cell registration uncertainty and an imperfect
  // common scale and zero plane. Treat support/visibility and Gray bits as ideal.
  const x0=(r()-.5)*a,z0=(r()-.5)*a
  const areaScale=(1+(r()-.5)*.002)**2,zero=(r()-.5)*.28
- let sum=0,count=0
+ let sum=0,count=0,overlap=0,unseen=0
+ const perPosition=[0,0]
  for(let j=-120;j<120;j++)for(let i=-120;i<120;i++){
   const x=(i+.5)*a+x0,z=(j+.5)*a+z0,y=height(p,x,z)
   if(y<=0)continue
-  const range=HIGH-y,u=640+FOCAL*x/range,v=360+FOCAL*z/range
-  const q1=(z-BASE)/range+(r()-.5)*.00008,q2=(z+BASE)/range+(r()-.5)*.00008
-  const roughU=640+FOCAL*(x/range+(r()-.5)*.00008),roughV=360+FOCAL*(q1+q2)/2
-  const uu=decode(u,r,roughU),vv=decode(v,r,roughV)
-  if(abs(uu-roughU)>.2)continue
-  const y1=triHeight(vv,q1,1),y2=triHeight(vv,q2,-1)
-  if(abs(y1-y2)>.4)continue
-  sum+=max(0,(y1+y2)/2+zero);count++
+  const range=HIGH-y,u=640+FOCAL*z/range
+  let hits=0,heights=0
+  for(let k=0;k<2;k++){
+   const dx=x-SHIFTS[k],v=360-FOCAL*dx/range
+   if(u<0||u>=1280||v<0||v>=720)continue
+   const q1=(z-BASE)/range+(r()-.5)*.00008,q2=(z+BASE)/range+(r()-.5)*.00008
+   const roughU=640+FOCAL*(q1+q2)/2,roughV=360-FOCAL*(dx/range+(r()-.5)*.00008)
+   const uu=decode(u,r,roughU),vv=decode(v,r,roughV)
+   if(abs(vv-roughV)>.2)continue
+   const y1=triHeight(uu,q1,1),y2=triHeight(uu,q2,-1)
+   if(abs(y1-y2)>.4)continue
+   heights+=(y1+y2)/2;hits++;perPosition[k]++
+  }
+  // A station cell contributes one area only, even when both views see it.
+  if(!hits){unseen++;continue}
+  if(hits===2)overlap++
+  sum+=max(0,heights/hits+zero);count++
  }
- return {volume:sum*a*a*areaScale,count}
+ return {volume:sum*a*a*areaScale,count,overlap,unseen,perPosition}
 }
 const rounded=(n,k)=>Math.round((n+Number.EPSILON)*10**k)/10**k
 const median=values=>values.slice().sort((a,b)=>a-b)[values.length>>1]
@@ -113,27 +129,35 @@ function clock(t){
 class Match{
  constructor(seed=1,mode='regular',pilot='auto'){
   this.seed=seed;this.mode=mode;this.pilot=pilot;this.samples=targets(seed)
-  this.n=mode==='repeat'?3:1;this.index=0;this.x=-150;this.time=0
+  this.n=mode==='repeat'?3:1;this.index=0;this.x=this.samples[0].station-OFFSET;this.time=0
   this.finished=false;this.result=null;this.active=false;this.pending=0
   this.readings=[null,null,null];this.passes=[0,0,0];this.events=[]
   this.log('抽取完成，三件样品已就位')
  }
  get remaining(){return max(0,600-this.time)}
  get complete(){return this.readings.filter(Boolean).length}
- get progress(){return this.active?this.age/(5+35*this.n):this.complete/3}
- get cycle(){return this.active?min(this.n-1,floor(max(0,this.age-5)/35)):0}
+ get progress(){return this.active?this.age/stationTime(this.n):this.complete/3}
+ get cycle(){return this.active?this.buffer.length:0}
+ get pairTime(){return this.active?this.age-POSITION-this.cycle*(PAIR+MOVE):-POSITION}
+ get moving(){const t=this.pairTime;return this.active&&(t<0||(t>=CAPTURE&&t<RIGHT))}
+ get reconstruction(){return this.active?min(1,(this.pairTime-PROCESS)/RECON):-1}
+ get shot(){return !this.active||this.moving||this.pairTime>=PROCESS?-1:this.pairTime<RIGHT?0:1}
  get phase(){
   if(this.finished)return this.result?'已提交':'已超时'
   if(!this.active)return this.pending?'即将提交':this.complete===3?'等待提交':this.time?'等待触发':'准备就绪'
-  if(this.age<5)return '定位与消振'
-  const t=(this.age-5)%35
-  return t<2?'黑白参考':t<15?'格雷码投影':t<19?'四步相移':t<29?'双目重建':'高度积分'
+  const t=this.pairTime
+  if(t<0)return this.cycle?'回左与消振':'定位与消振'
+  if(this.moving)return '右移与消振'
+  if(t>=PROCESS)return t<PROCESS+RECON?'双目重建':'融合积分'
+  const f=this.frame
+  return (this.shot?'右位':'左位')+(f<2?'黑白参考':f<28?'格雷码':'四步相移')
  }
  get frame(){
-  if(!this.active||this.age<5)return -1
-  const t=(this.age-5)%35
-  return t<2?floor(t):t<19?2+floor(2*(t-2)):-1
+  if(this.shot<0)return -1
+  const t=this.pairTime-this.shot*RIGHT
+  return t<2?floor(t):2+floor(2*(t-2))
  }
+ get frameNo(){return this.frame<0?-1:this.shot*36+this.frame+1}
  log(s){this.events.unshift(clock(this.finished?Math.round(this.time):this.time)+'　'+s);this.events.splice(14)}
  setPilot(v){
   this.pilot=v
@@ -164,17 +188,19 @@ class Match{
   let left=min(dt,this.remaining)
   while(left>1e-9&&!this.finished){
    if(this.active){
-    const i=this.index,p=this.samples[i],end=5+(this.buffer.length+1)*35
+    const i=this.index,p=this.samples[i],end=stationTime(this.buffer.length+1)
     const used=min(left,end-this.age)
     this.age+=used;this.time+=used;left-=used
-    const q=min(1,this.age/5)
-    this.x=this.from+(p.station-this.from)*q*q*(3-2*q)
+    const t=this.pairTime,lo=p.station-OFFSET,hi=p.station+OFFSET
+    if(t<0)this.x=this.cycle?tweenX(hi,lo,1+t/MOVE):tweenX(this.from,lo,this.age/POSITION)
+    else this.x=t<CAPTURE?lo:t<RIGHT?tweenX(lo,hi,(t-CAPTURE)/MOVE):hi
     if(this.age>=end-1e-9){
+     this.age=end
      const pass=measure(p,this.seed,this.passes[i]++)
      this.buffer.push(pass.volume)
      if(this.buffer.length===this.n){
       const volume=rounded(median(this.buffer),1)
-      this.readings[i]={volume,values:this.buffer,count:pass.count}
+      this.readings[i]={volume,values:this.buffer,count:pass.count,overlap:pass.overlap,frames:72*this.n}
       this.log(letter(i)+' 类 '+volume.toFixed(1)+' mm³')
       this.active=false
       if(this.pilot==='auto')this.next()
@@ -190,5 +216,6 @@ class Match{
   }
  }
 }
-globalThis.TJLab={Match,targets,height,measure,score,compare,clock,triHeight,decode,gray,ungray}
+globalThis.TJLab={Match,targets,height,measure,score,compare,clock,triHeight,decode,gray,ungray,stationTime,
+ optics:Object.freeze({f:FOCAL,offset:OFFSET,spacing:SPACING,high:HIGH,baseline:BASE})}
 })()

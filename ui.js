@@ -1,6 +1,6 @@
 const money=n=>'¥'+n.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2}),by=id=>XQParts.find(p=>p.id===id)
 const names={V04:'工业相机',V01:'离线计算机',PCB:'主控制板',D04:'直线导轨',V03:'投影光机',D01:'步进电机',M03:'光头鞍座',V05:'定焦镜头',P05:'急停开关'}
-const specs={V04:'500 万像素 · USB 3.0',V01:'Intel N100 · 16 GB',PCB:'TJ02-A · Rev A',V03:'LED DLP · 1280 × 720',D01:'NEMA 17 · 1.8°',D04:'MGN12H · 400 mm',V05:'8 mm · C 口',D06:'DRV8825 · 1/16 细分',P05:'双常闭 · 自锁式',M03:'双导轨 · 宽 110 mm',V02:'5 英寸 · 800 × 480'}
+const specs={V04:'500 万像素 · USB 3.0',V01:'i3-8100T · 8 GB / 256 GB',PCB:'TJ02-A · Rev A',V03:'M2 WH · 1280 × 720',D01:'NEMA 17 · 1.8°',D04:'MGN12H · 400 mm',V05:'8 mm · C 口',D06:'DRV8825 · 1/16 细分',P05:'双常闭 · 自锁式',M03:'双导轨 · 宽 110 mm',V02:'5 英寸 · 800 × 480'}
 const shortlist=['V04','V03','PCB','V01','V05','D01','D04','D06','M03','P05'],grpIcons={'视觉与光电':'Camera','控制板':'CircuitBoard','横移机构':'Settings','供电与操作':'Zap','结构与防护':'Layers','赛前器材':'Wrench'},grps=Object.keys(grpIcons)
 const refs=XQRefNotes
 const imatch=(p,q)=>[p.id,p.group,p.model,p.name,p.code,p.sku,Purchase.keywords(p),...p.refs,...p.refs.map(r=>refs[r]?.name||'')].join(' ').toLowerCase().includes(q.trim().toLowerCase())
@@ -133,10 +133,10 @@ $$('[data-page]').forEach(b=>b.onclick=()=>{if(b.dataset.page==='model'&&page===
 function dialog(html){if(run){run=false;syncMatch()}$('#dialogBody').innerHTML=html;if(!$('#modal').open)$('#modal').showModal();$('#modal').scrollTop=0}
 $('#dismiss').onclick=()=>$('#modal').close();$('#modal').onclick=e=>{if(e.target.id==='modal'&&!e.target.firstElementChild.contains(e.target))$('#modal').close()}
 document.addEventListener('click',async e=>{let el=e.target.closest('[data-copy]');if(el)try{await navigator.clipboard.writeText(el.dataset.copy);let prevHTML=el.innerHTML;el.innerHTML=icon('Check')+(el.closest('.shareBox,.buyCopy')?'已复制':'');setTimeout(()=>el.innerHTML=prevHTML,1700)}catch{window.prompt('请复制',el.dataset.copy)}})
-$('#docs').onclick=()=>dialog('<h2>设计资料</h2><button class="outline" data-buy="list">'+icon('ShoppingCart')+'逐项查看采购渠道</button><p>模型依据 TJ02-A 首版工程搭建。板上器件按设计坐标放置，外购模块与线束为示意。</p>'+[['book','技术方案报告','PDF','BookOpen'],['bom','采购与装配清单（含商品链接）','XLSX','ClipboardList'],['schematic','控制板原理图','PDF','CircuitBoard'],['wiring','供电与信号接线图','PNG','Cable'],['optics','结构与光路尺寸图','PNG','Ruler'],['eda','嘉立创 EDA 工程与制板文件','ZIP','Package'],['scan','工位与扫描流程','PNG','ScanEye'],['check','规则自检与验算脚本','ZIP','Boxes'],['complete','完整设计包（含 Word 和赛题）','ZIP','Package']].map(([f,t,k,i])=>'<a class="doc" href="'+(window.XQDocs?.[f]||'files/'+f+'.'+k.toLowerCase())+'" download="TJ02-A_'+t+'.'+k.toLowerCase()+'">'+icon(i)+t+'<span>'+k+'</span>'+icon('Download')+'</a>').join('')+'<h3>比赛依据</h3><a class="ext" target="_blank" rel="noopener noreferrer" href="https://gd.moocollege.com/home/newsDetails?newsId=131732">第十五届全国大学生光电设计竞赛第一轮通知 '+icon('ExternalLink')+'</a>')
+$('#docs').onclick=()=>dialog('<h2>设计资料</h2><button class="outline" data-buy="list">'+icon('ShoppingCart')+'逐项查看采购渠道</button><p>模型采用二手主机和消费级投影方案。板上器件按设计坐标放置，外购模块与线束为示意。</p>'+[['book','技术方案报告','PDF','BookOpen'],['bom','采购与装配清单（含商品链接）','XLSX','ClipboardList'],['schematic','控制板原理图','PDF','CircuitBoard'],['wiring','供电与信号接线图','PNG','Cable'],['optics','结构与光路尺寸图','PNG','Ruler'],['eda','嘉立创 EDA 工程与制板文件','ZIP','Package'],['scan','工位与扫描流程','PNG','ScanEye'],['check','规则自检与验算脚本','ZIP','Boxes'],['host','低配主机验收脚本与记录','ZIP','Package'],['targets','投影验样图与 36 帧序列','ZIP','Aperture'],['complete','完整设计包（含 Word 和赛题）','ZIP','Package']].map(([f,t,k,i])=>'<a class="doc" href="'+(window.XQDocs?.[f]||'files/'+f+'.'+k.toLowerCase())+'" download="TJ02-A_'+t+'.'+k.toLowerCase()+'">'+icon(i)+t+'<span>'+k+'</span>'+icon('Download')+'</a>').join('')+'<h3>比赛依据</h3><a class="ext" target="_blank" rel="noopener noreferrer" href="https://gd.moocollege.com/home/newsDetails?newsId=131732">第十五届全国大学生光电设计竞赛第一轮通知 '+icon('ExternalLink')+'</a>')
 function rules(){dialog(raceRules())}
 $('#math').onclick=rules
-$('#help').onclick=()=>page==='race'?rules():dialog('<h2>如何查看测量仪</h2><h3>旋转和拆解</h3><p>拖动模型旋转，滚轮或双指缩放，右键拖动平移。点「爆炸图」分离各层，点标注、零件或部件列表查看型号和装配说明。</p><h3>查看控制板</h3><p>搜索 R9、J5 等位号，点「单独查看」放大器件。点「查看主板总成」可直接在板上选取元器件，查看各位号的引脚网络。标定器材和外置电源仅在物料清单中列出。</p><h3>购买元器件</h3><p>点击部件详情或物料表中的采购渠道，查看商品页、复制询价单或搜索三个平台。立创批量配单可下载 18 种带编码的元器件。表中估价保留原设计口径。</p><h3>模拟测量</h3><p>在「赛场仿真」选择单次扫描或三次取中，再点「开始测量」。可以切换观察视角、随机抽件和复测，提交后查看模拟评分。</p>')
+$('#help').onclick=()=>page==='race'?rules():dialog('<h2>如何查看测量仪</h2><h3>旋转和拆解</h3><p>拖动模型旋转，滚轮或双指缩放，右键拖动平移。点「爆炸图」分离各层，点标注、零件或部件列表查看型号和装配说明。</p><h3>查看控制板</h3><p>搜索 R9、J5 等位号，点「单独查看」放大器件。点「查看主板总成」可直接在板上选取元器件，查看各位号的引脚网络。标定器材和外置电源仅在物料清单中列出。</p><h3>购买元器件</h3><p>点击部件详情或物料表中的采购渠道，查看商品页、复制询价单或搜索三个平台。立创批量配单可下载 18 种带编码的元器件。可在「报价试算」里填入实际到手价。</p><h3>模拟测量</h3><p>在「赛场仿真」选择单次扫描或三次取中，再点「开始测量」。可以切换观察视角、随机抽件和复测，提交后查看模拟评分。</p>')
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').open){if(space.classList.contains('wide'))wide(false);else if(chosen)closeDetail()}})
 new ResizeObserver(()=>resize()).observe(stg);drawList();resize();home(true);syncTools();requestAnimationFrame(renderFrame)
 
@@ -169,7 +169,7 @@ function sharePanel(){
 $('#share').onclick=sharePanel
 function jumpToView(){
  const args=new URLSearchParams(location.hash.slice(1)),id=args.get('part'),r=args.get('ref'),p=by(id)
- if(args.has('buy')&&(by(args.get('buy'))||['lc','list'].includes(args.get('buy')))){
+ if(args.has('buy')&&(by(args.get('buy'))||['lc','list','price'].includes(args.get('buy')))){
   navigate('bom');Purchase.open(args.get('buy'))
  }else if(p?.qty){
   navigate('model');if(chosen)closeDetail()

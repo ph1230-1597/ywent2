@@ -122,3 +122,39 @@
  .market{gap:10px}
 }
 
+
+.purchaseBar>div:last-child{flex-wrap:wrap;gap:7px}
+.hostTest{margin:14px 0;padding:15px;background:#f7fafb;border:1px solid #dce9ee;border-radius:12px}
+#dialogBody .purchase .hostTest h3{margin:0 0 9px}
+.hostTest summary{cursor:pointer;color:#007571;font-size:.88rem;font-weight:600}
+.hostTest .link{display:flex;margin-top:13px;color:#007571;font-size:.84rem;background:white}
+.trialInputs,.trialResults{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;color:#486070;font-size:.83rem;margin:16px 0}
+.trialInputs input{width:100%;border-radius:8px;border:1px solid #b5cdd1;padding:10px 7px;background:white;color:#183a4a;font:inherit;font-size:1.02rem;margin-top:7px}
+.trialResults{padding:13px 8px;background:#e5f4f1;text-align:center;border-radius:9px;color:#266767}
+.trialResults strong{display:block;font-size:1rem;color:#00655f;margin-top:6px;font-variant-numeric:tabular-nums}
+.coverTop{display:flex;justify-content:space-between;font-size:.86rem;color:#32576b}
+#sampleHeight{width:100%;accent-color:#007571;margin:12px 0;cursor:ew-resize}
+.coverPlot{position:relative;height:72px;background:#ecf2f4;border-radius:6px;overflow:hidden}
+.coverPlot span{position:absolute;inset:0 20%;padding-top:45px;text-align:center;border-inline:1px dashed #3a555e;font-size:.8rem;color:#415e68}
+.coverPlot i{position:absolute;top:8px;height:20px;background:#128787c9;border-radius:3px}
+.coverPlot i+i{top:21px;background:#3278bd96}
+@media(max-width:540px){
+ .trialInputs,.trialResults{grid-template-columns:1fr}
+ .trialInputs label,.trialResults>div{display:flex;justify-content:space-between;align-items:center;gap:5px;padding:0 6px}
+ .trialInputs input{width:44%;margin:0}
+ .trialResults strong{font-size:.92rem;margin:0}
+ .hostTest{padding:12px}
+ .purchaseBar>div:last-child{display:grid;grid-template-columns:1fr 1fr}
+ .purchaseBar>div:last-child button{justify-content:center}
+}
+
+
+.hostLine{font-size:.9rem;color:#126669;font-weight:600;margin:13px 0 2px}
+#timing{margin:12px 0 0}
+#timing .trialInputs,#timing .trialResults{grid-template-columns:repeat(2,minmax(0,1fr))}
+#timing strong{margin-bottom:6px}
+@media(max-width:540px){
+ #timing .trialInputs{grid-template-columns:1fr}
+ #timing .trialResults>div{display:block}
+ .hostLine{line-height:1.85}
+}

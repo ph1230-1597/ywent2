@@ -91,10 +91,10 @@ function robot(detail=true,side=-1){
  box(base,0,15.89,0,478,.28,398,metal('#455562',.32,.58))
  box(base,0,11.5,199.76,466,1.15,.48,mint)
  for(let i=-1;i<=1;i++){
-  let x=i*150
+  let x=i*135
   for(let k of [-1,1])for(let j of [-1,1]){
-   box(base,x+k*54,16.09,j*68,28,.17,1.1,white)
-   box(base,x+k*68,16.09,j*54,1.1,.17,28,white)
+   box(base,x+k*48,16.09,j*62,28,.17,1.1,white)
+   box(base,x+k*62,16.09,j*48,1.1,.17,28,white)
    screw(base,x+k*60,16.3,j*82,'y',2.2)
   }
   label(base,'ABC'[i+1],x,16.31,86,14,15,'y','#a4f3ed')
@@ -141,27 +141,35 @@ function robot(detail=true,side=-1){
   box(gate,s*192,445,-126,5,3,1,mint)
  }
  const saddle=carriage('M03',[0,130,0])
- box(saddle,0,456,0,110,7,322,aqua,2)
  for(let s of [-1,1]){
-  box(saddle,s*49,463,0,9,8,291,sea,1)
+  box(saddle,0,456,s*103.5,110,7,115,aqua,2)
+  box(saddle,s*50,456,0,9,7,94,aqua,1)
+  box(saddle,s*50,463,0,9,8,291,sea,1)
   for(let z of [-148,148])for(let x of [-13,13])screw(saddle,x,460,z+s*8,'y',3)
-  box(saddle,s*43,412,0,5,82,68,sea,1.8)
-  for(let z of [-23,23])for(let y of [385,441])screw(saddle,s*46,y,z,'x',2.9,s)
+  for(let z of [-30,30]){
+   box(saddle,s*47,411,z,6,91,12,sea,1.8)
+   for(let y of [385,441])screw(saddle,s*50,y,z,'x',2.9,s)
+  }
  }
- box(saddle,0,465,0,75,11,94,dark,2)
- for(let n=-5;n<=5;n++)box(saddle,n*5,471,0,2.1,1,77,rubber)
- label(saddle,'TJ02-A',0,472,0,54,15,'y')
  const proj=carriage('V03',[0,60,0])
- box(proj,0,417,0,80,71,77,dark,4)
- box(proj,0,387,0,81,9,78,aqua,2)
- for(let i=-5;i<=5;i++)box(proj,i*5,433,38.6,2.1,20,.9,black)
- label(proj,'DLP   /   LED',0,407,38.62,54,10,'z')
- for(let [y,r,h,m] of [[378,24,8,black],[373,22,3,steel],[369,21,5,dark],[366,17,.6,tint],[365.7,11,.7,black]])cyl(proj,0,y,0,r,h,m,'y',48)
+ box(proj,0,412,0,88,84,88,white,6)
+ box(proj,0,369,0,87.8,6,87.8,iron,2.8)
+ box(proj,0,452,0,83,4.5,82,steel,2.1)
+ for(let s of [-1,1]){
+  for(let i=-5;i<=5;i++)box(proj,s*44,413,3.6*i,.65,51,1.9,dark,.3)
+  for(let j=-9;j<=9;j++)box(proj,j*3.6,392,s*44,1.6,25,.5,iron)
+ }
+ label(proj,'M2   /   720p',0,426,44.4,57,12,'z')
+ box(proj,0,454.2,0,68,1,25,dark,2)
+ label(proj,'D L P    /    M 2',0,455,0,56,13,'y')
+ cyl(proj,0,455,28,3.5,.8,mint,'y',28)
+ box(proj,28,454.8,-32,16,1,7,black,1)
+ for(let [y,r,h,m] of [[366.8,23,2,steel],[366,20,1,dark],[365.6,17,.6,tint],[365.2,11,.7,black]])cyl(proj,0,y,0,r,h,m,'y',48)
  let mask=carriage('V08',[28,-5,0]),illum=carriage('V09',[70,25,15])
  tor(mask,0,366,0,18,1.4,black,'y')
  for(let s of [-1,1]){
-  box(illum,s*37,379,0,9,5,60,iron,1.1);box(illum,s*37,376,0,8,1,57,white)
-  for(let j=-3;j<=3;j++)box(illum,s*37,375.6,j*7,6,.5,4,metal('#ffeb95'))
+  box(illum,s*48,364,0,9,5,60,iron,1.1);box(illum,s*48,361,0,8,1,57,white)
+  for(let j=-3;j<=3;j++)box(illum,s*48,360.6,j*7,6,.5,4,metal('#ffeb95'))
   const cam=(id,dy,dz)=>{
    let g=carriage(id,[0,dy,s*dz]),a=chunk(g,0,366,s*94)
    a.rotation.x=s*Math.atan2(94,290);return a
@@ -209,13 +217,14 @@ function robot(detail=true,side=-1){
   box(drag,-180+i*10,427,-175,9.6,16,20,rubber,1)
   if(detail)cyl(drag,-180+i*10,427,-164.7,3,.6,steel,'z',12)
  }
- tube(vid,[[28,448,-38],[35,470,-58],[38,470,-147],[25,454,-174],[0,430,-174]],3,black)
+ tube(vid,[[28,455,-32],[35,470,-58],[38,470,-147],[25,454,-174],[0,430,-174]],3,black)
  const host=part('V01',[-85,40,-122])
- box(host,-130,77,-146,116,112,41,dark,6)
- box(host,-130,77,-124,112,108,5,iron,4)
- for(let j=0;j<13;j++)box(host,-130,52+4*j,-121,77,1.8,.9,rubber)
- for(let j=0;j<4;j++)box(host,-162+j*20,35,-120.7,15,7,1,black)
- label(host,'OFFLINE   /   01',-130,118,-120.3,72,7,'z')
+ box(host,-117,111,-152,179,183,37,dark,4)
+ box(host,-117,111,-133.8,175,179,1.6,iron,3)
+ for(let j=0;j<22;j++)box(host,-117,63+4*j,-132.9,125,1.8,.9,rubber)
+ for(let j=0;j<4;j++)box(host,-171+j*24,36,-132.8,15,7,1,black)
+ box(host,-54,36,-132.8,15,2,1,red)
+ label(host,'M720q   /   8 GB',-117,178,-132.1,101,12,'z')
  const screen=part('V02',[-90,48,119])
  box(shell,-117,60,146,149,88,12,sea,5)
  box(screen,-117,60,155,141,84,9,rubber,4)
@@ -258,24 +267,25 @@ function robot(detail=true,side=-1){
  box(dc,102,40,-165,54,48,48,dark,3);cyl(dc,102,40,-190,11,8,black,'z');cyl(dc,102,40,-194,7,3,gold,'z')
  box(sw,218,42,106,18,28,20,black,2);box(sw,229,42,106,8,20,15,red,2)
  const seat=part('P10',[0,85,-100])
- box(seat,0,37,-163,106,42,55,dark,3)
+ box(seat,24,37,-163,90,42,55,dark,3)
  for(let i=0;i<6;i++){
   let fuse=part(['P06','P07','P08','P08','P08','P09'][i],[(i-3)*10,152,-116])
-  let x=i*16-40
+  let x=i*14-11
+  if(i===3||i===4){box(fuse,x,58,-160,11,.5,23,black);continue}
   box(fuse,x,63,-160,11,15,23,[red,blue,gold,red,mint,white][i],1.5)
   for(let s of [-1,1])box(fuse,x,53,-160+6*s,3,11,4,bright)
  }
  let loom=part('P11',[30,-28,-80]),signal=part('P14',[111,-32,50]),data=part('P03',[-42,-35,-76])
  if(detail){
   for(let i=0;i<3;i++){
-   tube(loom,[[102,45+i*5,-151],[67,65+i*5,-151],[40,45+i*5,-150],[-65,25+i*5,-147],[-96,37+i*5,-127]],2.4,[red,black,copper][i])
+   tube(loom,[[102,45+i*5,-151],[67,65+i*5,-151],[40,45+i*5,-150],[46,35+i*5,-115],[181,41+i*5,-101],[203,96+i*5,-80]],2.4,[red,black,copper][i])
    tube(signal,[[230,60+i*3,71],[234,61+i*3,108],[204,65+i*3,125],[185,42+i*3,148]],1.6,[red,black,blue][i])
    tube(signal,[[-188+i*4,385,121],[-210+i*3,348,134],[-210+i*3,84,133],[-200+i*3,30,122],[-69,26+i*3,121],[35,30,125]],1.7,[red,rubber,blue][i])
   }
   for(let y of [100,200,300,356])box(trim,-214,y,140,23,6,21,rubber,1)
-  tube(data,[[229,131,43],[222,151,28],[187,116,-86],[123,81,-124],[-54,49,-115],[-94,35,-120]],2.6,black)
+  tube(data,[[229,131,43],[222,151,28],[187,116,-86],[123,81,-124],[-54,49,-115],[-99,35,-132]],2.6,black)
  }else{
-  box(loom,0,28,-145,200,8,8,black);box(signal,200,40,120,60,6,6,rubber);box(data,49,30,-108,304,5,5,rubber)
+  box(loom,95,28,-145,153,8,8,black);box(signal,200,40,120,60,6,6,rubber);box(data,49,30,-108,304,5,5,rubber)
  }
  globalThis.addElectronics(T,root,part,detail)
  for(let g of parts){

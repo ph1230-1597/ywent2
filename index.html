@@ -22,7 +22,7 @@
   <canvas id="viewport" aria-label="可旋转和缩放的三维视图，点击设备部件可查阅型号"></canvas>
   <div id="waiting"><i data-i="Box"></i>正在装配三维模型</div>
   <div id="modelHUD">
-   <div class="intro"><div class="eyebrow"><span></span>TJ02-A</div><h1>光电体积测量仪</h1><div class="meta"><span>480 × 400 × 480 mm</span><em></em>约 8.90 kg</div></div>
+   <div class="intro"><div class="eyebrow"><span></span>TJ02-A</div><h1>光电体积测量仪</h1><div class="meta"><span>480 × 400 × 480 mm</span><em></em>约 9.95 kg</div></div>
    <div id="viewTools" class="floater"><button data-do="in" title="放大" aria-label="放大"><i data-i="ZoomIn"></i></button><button data-do="out" title="缩小" aria-label="缩小"><i data-i="ZoomOut"></i></button><hr><button data-do="home" title="重置视角" aria-label="重置视角"><i data-i="RotateCcw"></i></button><button data-do="wide" title="展开视图" aria-label="展开视图"><i data-i="Maximize"></i></button></div>
    <svg id="leaders"></svg><div id="labels"></div>
    <div id="controls" class="floater">
@@ -30,7 +30,7 @@
    </div>
    <div class="hints"><i data-i="Rotate3D"></i>拖动旋转 <b></b>滚轮缩放 <b></b>点击选件</div>
    <div class="triad"><canvas id="axes" width="158" height="158" aria-label="空间坐标轴"></canvas></div>
-   <div id="sightInfo" hidden>中间工位 · 投影区与双目光轴</div>
+   <div id="sightInfo" hidden>单停位光路 · 每件左右各投 36 帧</div>
    <div id="hover" hidden></div>
   </div>
   <div id="raceHUD" hidden>
@@ -75,10 +75,10 @@
 </main>
 <section id="bom" hidden>
  <div class="sheet"><div class="row"><div><div class="eyebrow"><span></span>TJ02-A</div><h1>物料清单</h1></div><div class="purchaseTools"><button id="csv" class="outline">导出 CSV</button><a class="link" href="files/bom.xlsx" download="TJ02-A_采购与装配清单.xlsx" id="orderBook"><i data-i="Download"></i>采购表</a></div></div>
- <div class="totals"><div>物料种类<strong>55 <small>项</small></strong></div><div>装机估重<strong>8,900.39 <small>g</small></strong></div><div>装机估价<strong>¥7,862.60</strong></div><div>含备料预算<strong>¥9,211.20</strong></div></div>
- <div class="purchaseBar"><div><b><i data-i="ShoppingCart"></i>采购渠道</b><span>点击每行的渠道查看商品、询价方式和配套件。以上为原设计估算。</span></div><div><button data-buy="V03"><i data-i="Aperture"></i>投影光机怎么选</button><button data-buy="lc"><i data-i="CircuitBoard"></i>立创批量配单</button></div></div>
+ <div class="totals"><div>物料种类<strong>55 <small>项</small></strong></div><div>装机估重<strong>9,950.39 <small>g</small></strong></div><div>装机估价<strong>¥7,302.60</strong></div><div>含备料预算<strong>¥8,651.20</strong></div></div>
+ <div class="purchaseBar"><div><b><i data-i="ShoppingCart"></i>采购渠道</b><span>按行查看商品及配套件，价格为估算。</span></div><div><button data-buy="V01"><i data-i="Settings"></i>低配主机</button><button data-buy="V03"><i data-i="Aperture"></i>投影验样</button><button data-buy="price" id="priceCheck"><i data-i="List"></i>报价试算</button><button data-buy="lc"><i data-i="CircuitBoard"></i>立创批量配单</button></div></div>
  <div class="filters"><div id="groups"></div><div class="filterControls"><select id="supplyFilter" aria-label="采购方式"><option value="">全部渠道</option><option>商品页</option><option>配套采购</option><option>厂家询价</option><option>按图加工</option><option>选型搜索</option></select><div class="search"><i data-i="Search"></i><input type="search" placeholder="名称、型号、店铺或编码" id="bomSearch" aria-label="搜索物料和渠道"></div></div></div>
- <div class="tableWrap"><table><thead><tr><th>编号</th><th>物料</th><th>采购渠道</th><th>原设计规格</th><th>立创编码</th><th>装机</th><th>备料</th><th>估计单价</th><th>采购小计</th></tr></thead><tbody id="rows"></tbody></table></div>
+ <div class="tableWrap"><table><thead><tr><th>编号</th><th>物料</th><th>采购渠道</th><th>选用规格</th><th>立创编码</th><th>装机</th><th>备料</th><th>估计单价</th><th>采购小计</th></tr></thead><tbody id="rows"></tbody></table></div>
  <div class="row foot"><span id="shown"></span><span>整机含机载电脑和屏幕，检录口径详见采购表。库存、成交价和配送以下单页为准。</span></div></div>
 </section>
 <dialog id="modal"><div id="dialogBody"></div><button id="dismiss" aria-label="关闭"><i data-i="X"></i></button></dialog>

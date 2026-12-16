@@ -18,7 +18,7 @@ function createPreviewRenderer(canvas){
   return images.get(sight?'optical':expEnd?'separated':'assembly')
  }
  function drawProfile(){
-  const mx=w/2,base=h*.67,scale=Math.min(w/540,(h-208)/237)
+  const mx=w/2,base=h-104,scale=Math.max(.1,Math.min(w/540,(h-212)/475))
   ctx.fillStyle='#263d50';ctx.fillRect(mx-240*scale,base,480*scale,6)
   ctx.font='bold 14px sans-serif';ctx.textAlign='center'
   match.samples.forEach((p,j)=>{
@@ -32,10 +32,12 @@ function createPreviewRenderer(canvas){
    ctx.fillStyle=match.readings[j]?'#008783':'#849aaa';ctx.fill()
    ctx.fillStyle='#1c384b';ctx.fillText(p.group,cx,base+27)
   })
-  let x=mx+match.x*scale
-  ctx.fillStyle='#284e5a';ctx.fillRect(x-34*scale,base-173*scale,68*scale,26*scale)
-  if(paths){ctx.fillStyle='#0acbc84d';ctx.beginPath();ctx.moveTo(x,base-147*scale);ctx.lineTo(x-65*scale,base);ctx.lineTo(x+65*scale,base);ctx.fill()}
-  ctx.fillStyle='#335765';ctx.font='13px sans-serif';ctx.fillText('中心截面示意 · '+match.phase,mx,base+48)
+  const x=mx+match.x*scale,{high,f}=TJLab.optics,lens=base-high*scale,half=360*high/f*scale
+  ctx.fillStyle='#284e5a';ctx.fillRect(x-34*scale,lens-26*scale,68*scale,26*scale)
+  if(paths&&(!match.active||match.frame>=0)){
+   ctx.fillStyle='#0acbc84d';ctx.beginPath();ctx.moveTo(x,lens);ctx.lineTo(x-half,base);ctx.lineTo(x+half,base);ctx.fill()
+  }
+  ctx.fillStyle='#335765';ctx.font='13px sans-serif';ctx.fillText('中心截面示意 · '+match.phase,mx,lens-38*scale)
  }
  function render(){
   ctx.clearRect(0,0,w,h)

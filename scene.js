@@ -54,14 +54,14 @@ function line3(g,points,color,opacity=.65){
 function tri(g,a,b,c){
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute([...a,...b,...c],3));R.mesh(g,geo,new T.MeshBasicMaterial({color:0x079bb4,side:T.DoubleSide,transparent:true,opacity:.085,depthWrite:false}))
 }
-const cc=[0,366,0],fo=[[-70,17,-70],[70,17,-70],[70,17,70],[-70,17,70]]
+const cc=[0,366,0],fo=[[-82,16,-145.83],[82,16,-145.83],[82,16,145.83],[-82,16,145.83]]
 line3(optic,[...fo,fo[0]],0x0aa7b8)
 fo.forEach((p,i)=>{tri(optic,cc,p,fo[(i+1)%4]);line3(optic,[cc,p],0x069da6)})
 for(let s of [-1,1]){
  const eye=[0,366,s*94]
  R.tube(optic,[eye,[0,76,0],[0,17,-19*s]],1.4,new T.MeshBasicMaterial({color:0xe48828,depthTest:false,transparent:true,opacity:.92})).renderOrder=55
 }
-for(let j=-6;j<=6;j++)line3(optic,[[j*10,90,-45],[j*10,90,45]],0x0799b2,.7)
+for(let j=-5;j<=5;j++)line3(optic,[[j*10,90,-94],[j*10,90,94]],0x0799b2,.7)
 const tagInfo=[
  ['V04','工业相机',[0,384,105],-1,49],
  ['D01','步进电机',[-190,391,154],-1,-41],
