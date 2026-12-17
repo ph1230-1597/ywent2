@@ -56,7 +56,7 @@ const Purchase=(()=>{
  function costing(){
   return '<div class="purchase" data-part="price"><div class="eyebrow"><span></span>TJ02-A　/　报价试算</div><h2>按到手价核算预算</h2>'+
    '<div class="buyNote">填入含税运的单价。主机按控制价，光学三件按团队选款价，其他为暂估。借用仍需按赛规申报。</div>'+
-   '<div class="trialInputs">'+[['V03','投影仪'],['V04','相机'],['V05','镜头'],['V02','相机供电'],['V06','HDMI 线'],['V07','网线单根'],['V01','主机含电源']].map(([k,t])=>'<label>'+t+'（元）<input aria-label="'+t+'" type="number" id="price'+k+'" min="0" max="999999" step="0.01" value="'+by(k).price+'"></label>').join('')+'</div>'+
+   '<div class="trialInputs">'+[['V03','投影仪'],['V04','相机 ×2'],['V05','镜头 ×2'],['V02','相机供电 ×2'],['V06','HDMI 线'],['V07','网线 ×2'],['V01','主机含电源']].map(([k,t])=>'<label>'+t+'（元）<input aria-label="'+t+'" type="number" id="price'+k+'" min="0" max="999999" step="0.01" value="'+by(k).price+'"></label>').join('')+'</div>'+
    '<div class="trialResults" role="status" id="trialTotals"></div><p id="difference"></p><div class="buyEnd">计入估价按装机价仅扣除通用主机。试算只在当前窗口生效，清单与采购表仍保留估算价。</div><div class="crossLinks"><button id="priceReset">恢复估价</button><button data-buy="V01">选主机</button><button data-buy="V03">选光机</button></div></div>'
  }
  function bindPrice(modal){
@@ -70,18 +70,18 @@ const Purchase=(()=>{
    const sum=XQParts.reduce((a,p)=>a+(p.qty+p.spare)*cost(p),0)
    const net=installed-edits.V01
    result.innerHTML=[['含备料采购',sum],['装机估价',installed],['计入估价',net]].map(([n,x])=>'<div>'+n+'<strong>'+money(x)+'</strong></div>').join('')
-   const optics=edits.V03+edits.V04+edits.V05
-   extra.textContent='核心三件 '+money(optics)+'。单工位各买一件 '+money(optics+edits.V02+edits.V06+edits.V07)+'（借电脑和支架）。全套如借到 T02 标定器材和 T03 样件，预计支出 '+money(sum-by('T02').price-by('T03').price)+'。'
+   const optics=edits.V03+2*edits.V04+2*edits.V05
+   extra.textContent='投影、两台相机和两支镜头 '+money(optics)+'。单工位整套 '+money(optics+2*edits.V02+edits.V06+2*edits.V07)+'（借电脑和支架）。全套如借到 T02 标定器材和 T03 样件，预计支出 '+money(sum-by('T02').price-by('T03').price)+'。'
   }
   for(let [,el] of fields)el.oninput=priceCheck
   modal.querySelector('#priceReset').onclick=()=>{for(let [k,el] of fields)el.value=by(k).price;priceCheck()}
   priceCheck()
  }
  function hostInfo(){
-  return '<div class="hostTest"><h3>先用现有电脑试一站</h3><p>单路 2592 × 1944 Mono8，逐停位写入 SSD，再按 64 行分块解码。128 GB SSD 装好系统和软件后建议留 20 GB 空间。结果经 USB 给 Pico，HDMI 全屏输出条纹。</p>'+
-  '<div class="trialResults"><div>单帧<strong>4.81 MiB</strong></div><div>每停位 36 帧<strong>173 MiB</strong></div><div>三件六停位<strong>1.01 GiB</strong></div></div>'+
+  return '<div class="hostTest"><h3>先用现有电脑试一站</h3><p>两台相机同步输出 2592 × 1944 Mono8，逐停位写入 SSD，再按 64 行分块解码。128 GB SSD 装好系统和软件后建议留 25 GB 空间。结果经 USB 给 Pico，HDMI 全屏输出条纹。</p>'+
+  '<div class="trialResults"><div>单帧 ×2 相机<strong>9.62 MiB</strong></div><div>每停位 36 帧<strong>346 MiB</strong></div><div>三件六停位<strong>2.02 GiB</strong></div></div>'+
   '<details><summary>开发机实测与目标机验收</summary><p>Ryzen 9 7845HX 合成图测试，写盘、读回及解码三轮合计耗时的中位数 0.499 秒，进程峰值 49.30 MiB。读回可能命中缓存。未测 N100、GigE 采图、投影同步、三角化和积分。</p>'+
-  '<p>在新主机上验证 720p 全屏、1 Gbps 点对点采图、固定曝光与 36 帧完整性。19 秒内收齐一组要求平均约 1.90 帧/秒。用实际卷帘相机调稳图等待时间，不按标称帧率倒推。禁用无线，先确认 GigE 直连符合赛方要求。</p></details>'+
+  '<p>在新主机上验证 720p 全屏、两路 1 Gbps 点对点采图、两台相机同帧触发、固定曝光与 36 帧完整性。19 秒内收齐一组要求平均约 1.90 帧/秒。用实际卷帘相机调稳图等待时间，不按标称帧率倒推。禁用无线，先确认 GigE 直连符合赛方要求。</p></details>'+
   '<details id="timing"><summary>低配电脑能否在 10 分钟内完成</summary><p>填入实测秒数。采集含换图、等待与 36 帧写盘。处理含左右两组解码、重建和融合积分。预填值来自仿真，未用开发机跑分代替。</p>'+
   '<div class="trialInputs"><label>每停位采集<input type="number" min="0.01" step="any" max="3600" value="19" id="capSec"></label><label>每件处理<input type="number" min="0.01" step="any" max="3600" value="16" id="cpuSec"></label></div>'+
   '<div id="timeResult" class="trialResults" role="status"></div><p id="timeHint"></p><div class="buyEnd">串行估算，每站定位 5 秒，每次站内移动 3 秒，提交 3 秒。若程序并行或需重拍，请按整机计时复核。</div></details>'+

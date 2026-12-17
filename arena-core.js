@@ -178,41 +178,65 @@ function project(t,z,d){
  const den=d*C-t*S
  return [640+FOCAL*z/den,720-FOCAL*(t*C+d*S)/den]
 }
-function cameraVisible(t,z,h){
- const c=Math.cos(PI/10),s=Math.sin(PI/10),rd=370-h,rz=BASE-z,den=c*rd+s*rz
- return abs(t/den)<=.0022*2592/16&&abs((rz*c-rd*s)/den)<=.0022*1944/16
+// Two identical cameras ride on the saddle at Z = ±90 mm, each leaning 18° inward.
+// A negative base mirrors the field-of-view test for the camera at -Z.
+const CAMERAS=[BASE,-BASE]
+function cameraVisible(t,z,h,base=BASE){
+ const c=Math.cos(PI/10),s=Math.sin(PI/10),rd=370-h,rz=base-z,k=base<0?-1:1,den=c*rd+k*s*rz
+ return abs(t/den)<=.0022*2592/16&&abs((rz*c-k*rd*s)/den)<=.0022*1944/16
 }
-function triHeight(u,v,q){
+function triHeight(u,v,q,base=BASE){
  const w=(u-640)/(FOCAL*C+(720-v)*S)
- return HIGH-(BASE+20*q)/(w-q)
+ return HIGH-(base+20*q)/(w-q)
+}
+// Occlusion by ray casting against the sampled height field g (240 × 240 cells of
+// STEP mm, cell index 120 at the grid origin). The ray runs from a cell towards the
+// camera pinhole at (cx, 370, cz); beyond 50 mm it clears every surface this rig meets.
+function hidden(g,x,z,y,cx,cz,x0,z0){
+ const dx=cx-x,dz=cz-z,dist=sqrt(dx*dx+dz*dz)
+ if(dist<1)return false
+ const ux=dx/dist,uz=dz/dist,slope=(370-y)/dist
+ for(let d=1;d<=50;d++){
+  const i=floor((x+ux*d-x0)/STEP)+120,j=floor((z+uz*d-z0)/STEP)+120
+  if(i<0||i>=240||j<0||j>=240)break
+  if(g[j*240+i]>y+slope*d+1e-6)return true
+ }
+ return false
 }
 function measure(p,seed,observation=0){
  const r=random(seed*131071+p.i*809+observation*107+43),a=STEP
  // A uniform raster with sub-cell registration uncertainty and an imperfect
- // common scale and zero plane. Treat support/visibility and Gray bits as ideal.
+ // common scale and zero plane. Gray bits are ideal; visibility is decided per
+ // projector position and per camera, so a wall hides what it would hide.
  const x0=(r()-.5)*a,z0=(r()-.5)*a
  const areaScale=(1+(r()-.5)*.002)**2,zero=(r()-.5)*.28
+ const g=new Float32Array(240*240)
+ for(let j=0;j<240;j++)for(let i=0;i<240;i++)g[j*240+i]=height(p,(i-120+.5)*a+x0,(j-120+.5)*a+z0)
  let sum=0,count=0,overlap=0,unseen=0
- const perPosition=[0,0]
- for(let j=-120;j<120;j++)for(let i=-120;i<120;i++){
-  const x=(i+.5)*a+x0,z=(j+.5)*a+z0,y=height(p,x,z)
+ const perPosition=[0,0],perCamera=[0,0]
+ for(let j=0;j<240;j++)for(let i=0;i<240;i++){
+  const y=g[j*240+i]
   if(y<=0)continue
-  const range=HIGH-y
+  const x=(i-120+.5)*a+x0,z=(j-120+.5)*a+z0,range=HIGH-y
   let hits=0,heights=0
   for(let k=0;k<2;k++){
    const dx=x-SHIFTS[k],[u,v]=project(dx,z,range)
-   if(u<0||u>=1280||v<0||v>=720||!cameraVisible(dx,z,y))continue
-   const q=(z-BASE)/(range+20)+(r()-.5)*.00008
-   // A clean coarse code is simulated here. Real scans must reject inconsistent wraps.
-   const uu=decode(u,r,u),vv=decode(v,r,v)
-   heights+=triHeight(uu,vv,q);hits++;perPosition[k]++
+   if(u<0||u>=1280||v<0||v>=720)continue
+   for(let ci=0;ci<2;ci++){
+    const cb=CAMERAS[ci]
+    if(!cameraVisible(dx,z,y,cb)||hidden(g,x,z,y,SHIFTS[k],cb,x0,z0))continue
+    const q=(z-cb)/(range+20)+(r()-.5)*.00008
+    // A clean coarse code is simulated here. Real scans must reject inconsistent wraps.
+    const uu=decode(u,r,u),vv=decode(v,r,v)
+    heights+=triHeight(uu,vv,q,cb);hits++;perPosition[k]++;perCamera[ci]++
+   }
   }
-  // A station cell contributes one area only, even when both views see it.
+  // A station cell contributes one area only, however many of the four views see it.
   if(!hits){unseen++;continue}
-  if(hits===2)overlap++
+  if(hits>1)overlap+=hits-1
   sum+=max(0,heights/hits+zero);count++
  }
- return {volume:sum*a*a*areaScale,count,overlap,unseen,perPosition}
+ return {volume:sum*a*a*areaScale,count,overlap,unseen,perPosition,perCamera}
 }
 const rounded=(n,k)=>Math.round((n+Number.EPSILON)*10**k)/10**k
 const median=values=>values.slice().sort((a,b)=>a-b)[values.length>>1]
@@ -250,7 +274,7 @@ class Match{
   const t=this.pairTime
   if(t<0)return this.cycle?'回左与消振':'定位与消振'
   if(this.moving)return '右移与消振'
-  if(t>=PROCESS)return t<PROCESS+RECON?'单目三角化':'融合积分'
+  if(t>=PROCESS)return t<PROCESS+RECON?'双相机三角化':'融合积分'
   const f=this.frame
   return (this.shot?'右位':'左位')+(f<2?'黑白参考':f<28?'格雷码':'四步相移')
  }
@@ -318,6 +342,6 @@ class Match{
   }
  }
 }
-globalThis.TJLab={Match,targets,bNames,height,measure,score,compare,clock,project,cameraVisible,triHeight,decode,gray,ungray,stationTime,
+globalThis.TJLab={Match,targets,bNames,height,measure,CAMERAS,hidden,score,compare,clock,project,cameraVisible,triHeight,decode,gray,ungray,stationTime,
  optics:Object.freeze({f:FOCAL,offset:OFFSET,spacing:SPACING,high:HIGH,baseline:BASE,alpha:ALPHA,tan:TAN,c:C,s:S})}
 })()

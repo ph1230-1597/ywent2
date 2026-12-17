@@ -58,10 +58,10 @@ const px=TJLab.optics,rx=350*px.tan,zl=(350*px.c+rx*px.s)/2.4,zr=(350*px.c-rx*px
 const cc=[0,366,0],fo=[[-rx,16,-zl],[rx,16,-zr],[rx,16,zr],[-rx,16,zl]]
 line3(optic,[...fo,fo[0]],0x0aa7b8)
 fo.forEach((p,i)=>{tri(optic,cc,p,fo[(i+1)%4]);line3(optic,[cc,p],0x069da6)})
-R.tube(optic,[[0,386,90],[0,17,-30]],1.4,new T.MeshBasicMaterial({color:0xe48828,depthTest:false,transparent:true,opacity:.92})).renderOrder=55
+for(const [a,b] of [[[0,386,90],[0,17,-30]],[[0,386,-90],[0,17,30]]])R.tube(optic,[a,b],1.4,new T.MeshBasicMaterial({color:0xe48828,depthTest:false,transparent:true,opacity:.92})).renderOrder=55
 for(let j=-5;j<=5;j++)line3(optic,[[j*10,90,-94],[j*10,90,94]],0x0799b2,.7)
 const tagInfo=[
- ['V04','卷帘相机',[0,413,109],-1,49],
+ ['V04','相机 ×2',[0,413,109],-1,49],
  ['D01','步进电机',[-190,391,154],-1,-41],
  ['P13','结果小屏',[-12,66,148],-1,14],
  ['V03','AOME M2',[37,408,32],1,25],

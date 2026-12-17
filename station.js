@@ -158,8 +158,9 @@ function robot(detail=true,side=-1){
  // Tilting cradle. The projection centre, not the centre of the enclosure,
  // is at (0,366,0). External details use the supplier photo as a reference.
  const saddle=carriage('M03',[0,130,0])
- box(saddle,0,456,-95,124,7,132,aqua,2)
- // Open cable passage above the rear of the tilted camera.
+ // Both plates open a 36 mm slot above their camera so the cable and power lead leave freely.
+ for(let s of [-1,1])box(saddle,s*40,456,-116.5,44,7,89,aqua,1.4)
+ for(let [z,d] of [[-81,18],[-144,34]])box(saddle,0,456,z,36,7,d,aqua,.7)
  for(let s of [-1,1])box(saddle,s*40,456,116.5,44,7,89,aqua,1.4)
  for(let [z,d] of [[81,18],[144,34]])box(saddle,0,456,z,36,7,d,aqua,.7)
  for(let s of [-1,1]){
@@ -225,40 +226,51 @@ function robot(detail=true,side=-1){
   for(let j of [-1,1])box(illum,s*56,396,-40+j*10,6,1,5,metal('#ffeb95'))
   box(saddle,s*56,427,-40,8,52,9,sea,1)
  }
- // The 29 mm camera body and 8 mm C-mount rotate around the nominal optical centre.
+ // Two identical 29 mm camera bodies with 8 mm C-mount lenses sit at Z = ±90 mm.
+ // Each rotates 18° about its nominal optical centre so both look at the station.
  const cam=(id,dy,dz)=>{
   const g=carriage(id,[0,dy,dz]),a=chunk(g,0,386,90)
   a.rotation.x=Math.PI/10
   return a
  }
  const body=cam('V04',55,80),lens=cam('V05',-30,90)
- box(body,0,35,0,29,29,29,steel,1.25)
- box(body,0,23,0,29.15,5.1,29.15,dark,1)
- box(body,0,47,0,29.1,5,29.1,iron,1)
- box(body,0,34,14.6,25,11,.34,white)
- label(body,'iRAYPLE',0,36,14.85,20,5,'z','#172b43')
- label(body,'A3504MG100',0,31,14.85,19,3,'z','#163644')
- for(let j of [-1,1]){
-  box(saddle,j*17,430,103,4,48,22,aqua,1.5);screw(saddle,j*19,420,101,'x',3,j)
-  for(let x of [-11,11])screw(body,x,23,j*14.65,'z',1.38,j)
+ const body2=chunk(body.parent,0,386,-90),lens2=chunk(lens.parent,0,386,-90)
+ body2.rotation.x=-Math.PI/10;lens2.rotation.x=-Math.PI/10
+ const buildCamera=(b,l,z)=>{
+  box(b,0,35,0,29,29,29,steel,1.25)
+  box(b,0,23,0,29.15,5.1,29.15,dark,1)
+  box(b,0,47,0,29.1,5,29.1,iron,1)
+  box(b,0,34,14.6,25,11,.34,white)
+  label(b,'iRAYPLE',0,36,14.85,20,5,'z','#172b43')
+  label(b,'A3504MG100',0,31,14.85,19,3,'z','#163644')
+  for(let j of [-1,1]){
+   box(saddle,j*17,430,z*103,4,48,22,aqua,1.5);screw(saddle,j*19,420,z*101,'x',3,j)
+   for(let x of [-11,11])screw(b,x,23,j*14.65,'z',1.38,j)
+  }
+  box(b,-5.8,50,0,14,3,16,bright,1)
+  box(b,-5.8,51,0,12,3,14,black,.8)
+  cyl(b,8,51,0,4.1,5,steel,'y',20)
+  cyl(b,8,53,0,3.5,2,black,'y',20)
+  for(let [y,r,h,m] of [[19.3,12,2.5,bright],[15,14,6.5,iron],[11,15.3,3,black],[6,16,7,rubber],[1.9,16.1,1,gold],[-3.5,16,10,black],[-9,16.3,2,iron],[-13,16.3,7,black],[-17.5,16.1,2,iron],[-18.6,13.5,.55,black],[-19,10,.6,tint],[-19.3,7.8,.4,black]]){
+   cyl(l,0,y,0,r,h,m,'y',52)
+  }
+  if(detail)for(let i=0;i<44;i++)for(let y of [6,-13])box(l,16.1*Math.cos(i*PI/22),y,16.1*Math.sin(i*PI/22),.55,5.7,.55,iron)
+  for(let j of [-3,5])cyl(l,16.8,j,0,1.7,5,steel,'x')
  }
- box(body,-5.8,50,0,14,3,16,bright,1)
- box(body,-5.8,51,0,12,3,14,black,.8)
- cyl(body,8,51,0,4.1,5,steel,'y',20)
- cyl(body,8,53,0,3.5,2,black,'y',20)
- for(let [y,r,h,m] of [[19.3,12,2.5,bright],[15,14,6.5,iron],[11,15.3,3,black],[6,16,7,rubber],[1.9,16.1,1,gold],[-3.5,16,10,black],[-9,16.3,2,iron],[-13,16.3,7,black],[-17.5,16.1,2,iron],[-18.6,13.5,.55,black],[-19,10,.6,tint],[-19.3,7.8,.4,black]]){
-  cyl(lens,0,y,0,r,h,m,'y',52)
+ buildCamera(body,lens,1);buildCamera(body2,lens2,-1)
+ for(const z of [1,-1]){
+  const shade=chunk(mask,0,386,z*90);shade.rotation.x=z*PI/10;tor(shade,0,-20,0,14,1.2,black,'y')
  }
- if(detail)for(let i=0;i<44;i++)for(let y of [6,-13])box(lens,16.1*Math.cos(i*PI/22),y,16.1*Math.sin(i*PI/22),.55,5.7,.55,iron)
- for(let j of [-3,5])cyl(lens,16.8,j,0,1.7,5,steel,'x')
- const shade=chunk(mask,0,386,90);shade.rotation.x=PI/10;tor(shade,0,-20,0,14,1.2,black,'y')
  const eth=carriage('V07',[65,107,45]),lead=carriage('V02',[-56,82,28])
  tube(eth,[[-6,435,106],[-6,446,110],[-34,452,101],[-43,470,75],[-42,469,-131]],2.7,blue)
  tube(lead,[[8,436,106],[8,444,110],[32,450,100],[41,472,68],[41,473,-128]],1.95,black)
  cyl(lead,8,438,107,4.6,9,bright,'y',20)
  box(eth,-6,440,107,12,14,11,blue,1)
-
-
+ // The rear camera's cable and power lead leave through the rear slot and run a short way to the loom.
+ tube(eth,[[-6,435,-106],[-6,446,-110],[-34,452,-112],[-43,470,-118],[-42,469,-131]],2.7,blue)
+ tube(lead,[[8,436,-106],[8,444,-110],[32,450,-113],[41,472,-120],[41,473,-128]],1.95,black)
+ cyl(lead,8,438,-107,4.6,9,bright,'y',20)
+ box(eth,-6,440,-107,12,14,11,blue,1)
  const motor=part('D01',[-110,15,55]), mount=part('D02',[0,15,80]),belt=part('D03',[0,15,128])
  box(motor,-190,390,137,42,42,39,rubber,3)
  for(let z of [117,156])box(motor,-190,390,z,42,42,6,steel,2)

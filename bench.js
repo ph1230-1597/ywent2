@@ -4,11 +4,11 @@ const Bench=(()=>{
  const photo=()=>window.XQDocs?.m2||'files/m2.png'
  const doc=(key,label)=>'<a class="link" href="'+(window.XQDocs?.[key]||'files/'+key+'.zip')+'" download="'+label+'.zip">'+icon('Download')+label+'</a>'
  const tasks=[
- ['确认赛规与机型','问清封闭的 GigE 点对点采图能否用于比赛。相机只连主机，不设网关或 DNS，关闭其余网卡、Wi-Fi 和蓝牙。未确认前先借样。'],
- ['验证投影与相机视场','用哑光板标出 120 × 120 mm。按每站 ±15 mm，在 230、290、350 mm 投网格，记录相机与投影共同覆盖的区域。核对四角和接缝。'],
- ['检查焦点与换帧','290 mm 调好后锁焦。固定亮度、曝光、增益和白平衡相关处理，关动态增强、梯形和自动对焦。每次先换图并等待，软件触发后收完整帧再换图。每停位必须收齐 36 帧。'],
- ['验证卷帘与灰度','用灰场试多档曝光，观察横带、过曝、调制度和漂移。用解码包读入 36 张原始灰度图。检查无效掩膜是否穿过样件轮廓、孔底或关键曲面。确认缺帧可自动重拍。'],
- ['测槽孔与曲面','做多高度标定，测已知尺寸的平板、台阶、15 mm 开口和 5 mm 深的槽孔、喷砂铝曲面。记录重复性和拼接残差。缺测不能直接补零，遮挡过多再评估第二视角。'],
+ ['确认赛规与机型','问清封闭的 GigE 点对点采图能否用于比赛。两台相机各连主机一个网口，不设网关或 DNS，关闭其余网卡、Wi-Fi 和蓝牙。未确认前先借样。'],
+ ['验证投影与相机视场','用哑光板标出 120 × 120 mm。按每站 ±15 mm，在 230、290、350 mm 投网格，记录两台相机与投影共同覆盖的区域。核对四角和接缝。'],
+ ['检查焦点与换帧','290 mm 调好后锁焦。固定亮度、曝光、增益和白平衡相关处理，关动态增强、梯形和自动对焦。每次先换图并等待，软件触发后收完整帧再换图。每停位两台相机各收齐 36 帧。'],
+ ['验证卷帘与灰度','用灰场试多档曝光，观察横带、过曝、调制度和漂移。用解码包分别读入两台相机的 36 张原始灰度图。检查无效掩膜是否穿过样件轮廓、孔底或关键曲面。确认缺帧可自动重拍。'],
+ ['测槽孔与曲面','做多高度标定，测已知尺寸的平板、台阶、15 mm 开口和 5 mm 深的槽孔、喷砂铝曲面。记录重复性和拼接残差。前后两台相机互补遮挡；四路仍缺测的格子保留标志，不补零。'],
  ['完成离线演练','在实装角度连跑 20 分钟，检查散热和电量。在 600 秒内自动完成三件测量和一次结果提交，考虑重拍余量。再次核对实物尺寸、重量、接线和紧急停止。']
  ]
  function init(){
@@ -25,9 +25,9 @@ const Bench=(()=>{
   '<details id="geometry"><summary>用实测光斑修正偏轴与投射比</summary><p>投影口垂直对着距镜头 290 mm 的测试板，先不反倾。沿短边方向，以镜头轴线落点为零，向偏移一侧为正。填入靠负向和靠正向的两条亮边坐标。跨过轴线时左值填负数。</p>'+
   '<div class="entryRow"><label>左边界 / mm<input type="number" value="0" step="any" id="edgeA"></label><label>右边界 / mm<input type="number" value="135.9375" step="any" id="edgeB"></label><button class="outline" id="edgeReset">恢复标称</button></div><p id="edgeRead"></p></details>'+
   '<p class="fine">按一侧落轴估算标称 100% 偏轴。仅表示理想针孔光路。未计失焦、暗角、遮挡和安装公差，不能作为精度证明。实测输入只影响本页。</p></article>'+
-  '<div class="bstack"><article class="bcard"><div class="brow"><h2>第一批采购</h2><strong class="bPrice">¥2,109</strong></div><p>先借电脑、支架和量具。核心三件按团队选款价计，其余三件暂估。每种各一件。</p>'+
-  '<div class="sampleRows">'+sample.map((k,i)=>'<button data-buy="'+k+'"><img alt="" src="'+XQThumb[k]+'"><span><b>'+['AOME M2','华睿 A3504MG100','M2808 系列 · 8 mm','6 针电源线及适配器','HDMI 随动线','千兆高柔网线'][i]+'</b><small>'+['团队询价 · 供方联系','团队选款 · 淘宝','团队选款 · 淘宝','暂估 · 优先同店配套','暂估 · 先试随附线','暂估 · 随动一根'][i]+'</small></span><strong>¥'+pn(by(k).price)+'</strong>'+icon('ChevronRight')+'</button>').join('')+'</div>'+
-  '<div class="brow bsummary"><span>核心三件 ¥1,900</span><button data-page="bom">全部 55 项 '+icon('ChevronRight')+'</button></div></article>'+
+  '<div class="bstack"><article class="bcard"><div class="brow"><h2>第一批采购</h2><strong class="bPrice">¥3,048</strong></div><p>先借电脑、支架和量具。投影、两台相机和两支镜头按团队选款价计，供电与线材暂估。也可先买一台相机验证，再加第二台（+¥939）。</p>'+
+  '<div class="sampleRows">'+sample.map((k,i)=>'<button data-buy="'+k+'"><img alt="" src="'+XQThumb[k]+'"><span><b>'+['AOME M2','华睿 A3504MG100 ×2','M2808 系列 · 8 mm ×2','6 针电源线及适配器 ×2','HDMI 随动线','千兆高柔网线 ×2'][i]+'</b><small>'+['团队询价 · 供方联系','团队选款 · 淘宝','团队选款 · 淘宝','暂估 · 优先同店配套','暂估 · 先试随附线','暂估 · 随动一根'][i]+'</small></span><strong>¥'+pn(by(k).price)+'</strong>'+icon('ChevronRight')+'</button>').join('')+'</div>'+
+  '<div class="brow bsummary"><span>投影 + 两台相机 + 两支镜头 ¥2,700</span><button data-page="bom">全部 55 项 '+icon('ChevronRight')+'</button></div></article>'+
   '<article class="bcard"><h2>一定要用 DLP 吗？</h2><p>不必。静态灰码与相移可以用 LCD 投影。已有 LCD 可先借测，能接 HDMI、原尺寸输出且三处锁焦清晰才值得换。普通 LCD 屏还需要投影光路。</p><p>本版采用已询价的 M2。DLP 要查时序亮带，LCD 要查像素栅格、黑位和过渡残影。两者都要验证亮度响应与卷帘读出。</p><div class="benchBtns"><button class="outline" data-buy="V03">M2 验样要求</button><button class="outline" id="modelLink">查看实物与模型</button></div></article></div></div>'+
   '<article class="bcard bchecks"><div class="brow"><h2>上机检查</h2><strong id="doneLab"></strong></div><p>逐项完成后勾选，记录保存在当前浏览器。勾选只作试验记录。</p><div class="checkGrid">'+tasks.map(([t,n],i)=>'<label><input type="checkbox" id="labTick'+i+'"><span><strong>'+(i+1)+'　'+t+'</strong><small>'+n+'</small></span></label>').join('')+'</div><div class="benchBtns">'+doc('targets','M2 试投与 36 帧序列')+doc('host','实拍解码与主机测试')+doc('panel','P13 结果显示联调')+'<button class="outline" id="recordLab">'+icon('Download')+'导出检查记录</button></div></article></div>'
   function render(){
